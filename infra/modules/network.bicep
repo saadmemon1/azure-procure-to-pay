@@ -37,7 +37,8 @@ resource dns 'Microsoft.Network/privateDnsZones@2020-06-01' = [for n in zoneName
   location: 'global'
 }]
 
-resource links 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2020-06-01' = [for (n, i) in zoneNames: {
+@batchSize(1) // parallel links to one VNet intermittently fail with 'VNet not found'
+resource links 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = [for (n, i) in zoneNames: {
   parent: dns[i]
   name: 'nbp2p-vnet-link'
   location: 'global'

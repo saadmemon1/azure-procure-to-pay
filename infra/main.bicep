@@ -33,6 +33,27 @@ module data 'modules/data.bicep' = {
   }
 }
 
+module sql 'modules/sql.bicep' = {
+  name: 'sql'
+  params: {
+    primaryLocation: primaryLocation
+    secondaryLocation: secondaryLocation
+    devAccess: devAccess
+    devIp: devIp
+    adminObjectId: adminObjectId
+    appSubnetId: network.outputs.appSubnetId
+    peSubnetId: network.outputs.peSubnetId
+    sqlZoneId: network.outputs.privateDnsZoneIds.sql
+    logAnalyticsId: monitoring.outputs.logAnalyticsId
+  }
+}
+
+// subscription-wide plan, covers both SQL servers
+module defender 'modules/defender.bicep' = {
+  name: 'nbp2p-defender-ea'
+  scope: subscription()
+}
+
 output vnetId string = network.outputs.vnetId
 output appSubnetId string = network.outputs.appSubnetId
 output peSubnetId string = network.outputs.peSubnetId
@@ -42,5 +63,9 @@ output appInsightsConnectionString string = monitoring.outputs.appInsightsConnec
 output storageAccountName string = data.outputs.storageAccountName
 output keyVaultName string = data.outputs.keyVaultName
 output docIntelEndpoint string = data.outputs.docIntelEndpoint
-// secondaryLocation is consumed by later modules (SQL replica, app)
+// secondaryLocation is consumed by later modules (app)
 output secondaryLocation string = secondaryLocation
+output sqlListenerFqdn string = sql.outputs.listenerFqdn
+output sqlDatabaseName string = sql.outputs.databaseName
+output sqlPrimaryServerName string = sql.outputs.primaryServerName
+output sqlSecondaryServerName string = sql.outputs.secondaryServerName
