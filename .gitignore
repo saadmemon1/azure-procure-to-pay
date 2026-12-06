@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env*.local
+scenarios/.venv/
+scenarios/out/
+ReconAI-main/
+.DS_Store
+drill-*.csv
+.superpowers/
