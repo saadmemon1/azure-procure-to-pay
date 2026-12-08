@@ -48,6 +48,21 @@ module sql 'modules/sql.bicep' = {
   }
 }
 
+module app 'modules/app.bicep' = {
+  name: 'app'
+  params: {
+    location: primaryLocation
+    suffix: suffix
+    appSubnetId: network.outputs.appSubnetId
+    sqlListenerFqdn: sql.outputs.listenerFqdn
+    sqlDatabaseName: sql.outputs.databaseName
+    docIntelEndpoint: data.outputs.docIntelEndpoint
+    storageAccountName: data.outputs.storageAccountName
+    keyVaultName: data.outputs.keyVaultName
+    appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
+  }
+}
+
 // subscription-wide plan, covers both SQL servers
 module defender 'modules/defender.bicep' = {
   name: 'nbp2p-defender-ea'
@@ -69,3 +84,6 @@ output sqlListenerFqdn string = sql.outputs.listenerFqdn
 output sqlDatabaseName string = sql.outputs.databaseName
 output sqlPrimaryServerName string = sql.outputs.primaryServerName
 output sqlSecondaryServerName string = sql.outputs.secondaryServerName
+output webName string = app.outputs.webName
+output webUrl string = app.outputs.webUrl
+output webPrincipalId string = app.outputs.webPrincipalId

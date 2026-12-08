@@ -43,3 +43,15 @@ Code: `infra/modules/network.bicep`, `monitoring.bicep`, `data.bicep`.
 | `nbp2p-sql-pri` → Security → **Microsoft Defender for Cloud** | Defender for SQL on (30-day trial) |
 
 Code: `infra/modules/sql.bicep`, `infra/modules/defender.bicep` (subscription-scope deployment `nbp2p-defender-ea`).
+
+## Task 4: App Service
+
+Command: `scripts/deploy-infra.sh` again, after adding `infra/modules/app.bicep`. The what-if showed **5 creates**: the plan, the web app and 3 role assignments. Its "modify" lines were noise. Verified with `az webapp show … --query "{state:state, vnet:virtualNetworkSubnetId}"` and `az appservice plan show … --query "{sku:sku.name, capacity:sku.capacity}"`, which returned B1 / 2.
+
+| Open | Point at |
+|---|---|
+| `nbp2p-plan` → Scale out | **B1 × 2 instances**: load-balanced, no single point of failure |
+| `nbp2p-web-…` → Settings → Networking | Outbound: VNet integration to `nbp2p-vnet/app-int` (route all) |
+| `nbp2p-web-…` → Settings → Identity | System-assigned managed identity **On**: the app's own Entra identity, no passwords |
+| Identity → Azure role assignments | Exactly 3 (least privilege): Storage Blob Data Contributor, Cognitive Services User, Key Vault Secrets User |
+| `nbp2p-web-…` → Settings → Environment variables | `SQL_SERVER = nbp2p-fog.database.windows.net`: the failover-group listener, so the app follows a DR failover |
