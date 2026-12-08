@@ -5,3 +5,10 @@ CREATE SEQUENCE app.seq_rfq   AS INT START WITH 412;
 CREATE SEQUENCE app.seq_po    AS INT START WITH 155;
 CREATE SEQUENCE app.seq_grn   AS INT START WITH 219;
 GO
+
+-- NEXT VALUE FOR needs UPDATE on the sequence: each role may draw only its own document numbers.
+GRANT UPDATE ON app.seq_pr_hr TO requester_role;
+GRANT UPDATE ON app.seq_rfq   TO procurement_role;
+GRANT UPDATE ON app.seq_po    TO procurement_role;
+GRANT UPDATE ON app.seq_grn   TO warehouse_role;
+GO

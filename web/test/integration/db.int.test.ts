@@ -24,6 +24,15 @@ describe.skipIf(!process.env.INTEGRATION)('withRole (integration)', () => {
     expect(r.recordset[0].v).toBeNull();
   });
 
+  it('does not leak role after an error in a doomed transaction', async () => {
+    await expect(
+      withRole(ctx('finance'), 'SET XACT_ABORT ON; BEGIN TRAN; SELECT 1/0;'),
+    ).rejects.toThrow();
+    const s = await withService<{ u: string; tc: number }>('SELECT USER_NAME() AS u, @@TRANCOUNT AS tc');
+    expect(s.recordset[0].u).not.toMatch(/_role$/);
+    expect(s.recordset[0].tc).toBe(0);
+  });
+
   it('does not leak role after a misspelled table', async () => {
     await expect(withRole(ctx('finance'), 'SELECT * FROM app.no_such_table')).rejects.toThrow();
     const s = await withService<{ u: string }>('SELECT USER_NAME() AS u');

@@ -68,3 +68,18 @@ Command: `scripts/db-rebuild.sh`. It runs `db/rebuild.sql`, then `001`–`050`, 
 | `db/050_sequences.sql` | Sequences start at 89/412/155/219, so the live demo reproduces the reference document numbers |
 
 Viva line: dropping a ledger table doesn't delete it. It becomes `MSSQL_DroppedLedgerTable_*`, so tamper evidence survives even a reset.
+
+## Task 7: Roles, row-level security, masking, sealed-bid procedures
+
+Command: `scripts/db-rebuild.sh` (now also runs `010_roles`, `020_rls`, `030_masking`, `040_procs`). Proven by 17 integration tests against Azure SQL (`INTEGRATION=1 npx vitest run test/integration`).
+
+| Open | Point at |
+|---|---|
+| `p2p` → Query editor → Security → Users | 5 role users **without login** + the app's managed identity `nbp2p-web-…` (external provider) |
+| `db/020_rls.sql` → `sec.fn_quotation` | Sealed bids: vendor sees own; procurement/finance only after `opened_at`; **everyone else, the admin included, sees nothing** |
+| Query editor (as admin): `SELECT * FROM app.quotations` | 0 rows even for the admin. Disabling the policy is the only way, and Sentinel catches that (Task 20) |
+| `db/030_masking.sql` | Same SELECT, different answer: IBAN `PK36XXXX…6702` for procurement, full for finance |
+| `db/040_procs.sql` | Risky writes only through checked procedures: bid deadline (50001), sealed until close (50002), override needs reason, bank check returns only yes/no |
+| `scripts/ledger-verify.sh` | Prints `Ledger verification succeeded`: proof no bid was tampered with |
+
+Viva story: the tests found that after a "doomed" transaction, `REVERT` itself fails (error 3930), which would leave a pooled connection wearing the previous user's role. Fix: `withRole` rolls back before reverting. A regression test covers it.

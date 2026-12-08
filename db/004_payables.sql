@@ -68,7 +68,7 @@ CREATE TABLE app.approvals (
   decision    NVARCHAR(10) NOT NULL CHECK (decision IN ('approve','hold','reject','override')),
   reason      NVARCHAR(1000) NULL,
   decided_at  DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-  CONSTRAINT ck_approvals_override_reason CHECK (decision <> 'override' OR LEN(reason) >= 10)  -- overrides need a written reason
+  CONSTRAINT ck_approvals_override_reason CHECK (decision <> 'override' OR LEN(ISNULL(reason, '')) >= 10)  -- overrides need a written reason (ISNULL: a NULL would make the CHECK pass)
 );
 
 -- Written by /api/health to prove the app can reach SQL (and to time DR failover)

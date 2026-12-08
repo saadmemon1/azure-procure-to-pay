@@ -26,7 +26,8 @@ export function buildRoleBatch(paramNames: string[]): string {
     "EXEC sp_set_session_context 'department_id', @__department_id; " +
     "EXEC sp_set_session_context 'vendor_id', @__vendor_id; " +
     `BEGIN TRY EXEC sp_executesql ${args}; END TRY ` +
-    'BEGIN CATCH REVERT; THROW; END CATCH; REVERT;'
+    // ROLLBACK first: in a doomed transaction (e.g. error 2601 under XACT_ABORT) REVERT itself fails with 3930
+    'BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; REVERT; THROW; END CATCH; REVERT;'
   );
 }
 

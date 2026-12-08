@@ -10,7 +10,7 @@ describe('db helpers', () => {
     const b = buildRoleBatch(['a']);
     expect(b.startsWith('EXECUTE AS USER = @__role_user;')).toBe(true);
     expect(b).toContain('EXEC sp_executesql @__body, @__decl, @a = @a');
-    expect(b).toContain('BEGIN CATCH REVERT; THROW; END CATCH');
+    expect(b).toContain('BEGIN CATCH IF @@TRANCOUNT > 0 ROLLBACK; REVERT; THROW; END CATCH');
     expect(b.endsWith('REVERT;')).toBe(true);
   });
   it('buildRoleBatch rejects bad names', () => {
