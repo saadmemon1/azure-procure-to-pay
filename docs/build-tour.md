@@ -55,3 +55,16 @@ Command: `scripts/deploy-infra.sh` again, after adding `infra/modules/app.bicep`
 | `nbp2p-web-…` → Settings → Identity | System-assigned managed identity **On**: the app's own Entra identity, no passwords |
 | Identity → Azure role assignments | Exactly 3 (least privilege): Storage Blob Data Contributor, Cognitive Services User, Key Vault Secrets User |
 | `nbp2p-web-…` → Settings → Environment variables | `SQL_SERVER = nbp2p-fog.database.windows.net`: the failover-group listener, so the app follows a DR failover |
+
+## Task 5: Database schema
+
+Command: `scripts/db-rebuild.sh`. It runs `db/rebuild.sql`, then `001`–`050`, through `sqlcmd --authentication-method ActiveDirectoryDefault`, which uses my `az login` (no password). Verified with `sys.tables` queries: 2 `APPEND_ONLY_LEDGER_TABLE`s and 27 tables in schema `app`.
+
+| Open | Point at |
+|---|---|
+| `p2p` → Query editor → Microsoft Entra sign-in → Tables | 27 `app.*` tables (spec 5.5 ERD); `quotations` and `quotation_lines` are ledger tables |
+| Query editor: `UPDATE app.quotations SET freight_charge = 0;` | Refused: *"Updates are not allowed for the append only Ledger table"*. Even the admin can't alter a sealed bid |
+| `db/004_payables.sql` | Filtered unique index `ux_invoices_paid_once`: the DB won't approve the same invoice twice. `ck_approvals_override_reason`: no override without a written reason |
+| `db/050_sequences.sql` | Sequences start at 89/412/155/219, so the live demo reproduces the reference document numbers |
+
+Viva line: dropping a ledger table doesn't delete it. It becomes `MSSQL_DroppedLedgerTable_*`, so tamper evidence survives even a reset.
