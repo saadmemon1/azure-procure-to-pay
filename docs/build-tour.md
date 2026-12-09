@@ -118,3 +118,17 @@ Entra app registration was not available, so the app uses a **switch-user page**
 | `nbp2p-web-…` → Environment variables | `AUTH_MODE = switcher` |
 
 Talking point: the switcher only chooses *who you are*. *What you can see* is still enforced inside SQL (`withRole` → `EXECUTE AS` + `SESSION_CONTEXT` → row-level security), so a tampered cookie gives no more than picking that user honestly. With a tenant that allowed it, Easy Auth would replace this page and the rest of the app wouldn't change.
+
+## Task 14: Sourcing (PR → RFQ → sealed quotations → award → PO)
+
+Code: `web/src/lib/repo/sourcing.ts` (every DB step, each through `withRole`), `web/src/lib/time.ts` (PKT ↔ UTC), pages under `web/src/app/(roles)/`. Proven by `test/integration/sourcing.int.test.ts`: full mug flow, early opening refused (50002), award → `PO-2026-0155` for 7,200.00.
+
+| Open | Point at |
+|---|---|
+| App as Sara → `/requester` | PR form; list shows HR's PRs only (RLS on department) |
+| App as Bilal → RFQ page before deadline | "Sealed until …"; Open bids refused by the database, logged as `bid_open_early_attempt` |
+| App as a vendor → `/vendor` | Only RFQs this vendor was invited to; can't even see who else was invited (RLS on `rfq_invites`) |
+| App as Bilal after deadline | Ranking by landed cost → lead time → perks, rationale sentence built from numbers; Award writes award + PO + lines in one transaction |
+| Query editor: `SELECT * FROM app.awards` / `app.purchase_orders` | `awarded_by` came from `SESSION_CONTEXT`, never from the browser |
+
+Viva story: the screen already hid other vendors' invites, but the database didn't. Found in review, fixed with one RLS line (`db/020_rls.sql`) and a test, because "the UI hides it" is not security.

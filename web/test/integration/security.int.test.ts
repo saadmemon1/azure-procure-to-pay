@@ -140,6 +140,12 @@ describe.skipIf(!process.env.INTEGRATION)('security (integration)', { timeout: 6
     expect(r.recordset.map((x) => x.invite_id)).toEqual([f.inv1]);
   });
 
+  it('vendor cannot see which other vendors were invited', async () => {
+    const r = await withRole<{ invite_id: number }>(vendor1(),
+      'SELECT invite_id FROM app.rfq_invites WHERE invite_id IN (@a, @b)', { a: f.inv1, b: f.inv2 });
+    expect(r.recordset.map((x) => x.invite_id)).toEqual([f.inv1]);
+  });
+
   it('usp_open_bids before deadline throws 50002', async () => {
     expect(await errorNumber(withRole(procurement(), 'EXEC app.usp_open_bids @rfq_id = @r', { r: f.rfq }))).toBe(50002);
   });

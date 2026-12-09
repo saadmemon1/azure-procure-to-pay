@@ -53,6 +53,7 @@ GO
 -- FILTER = what you can read. BLOCK AFTER INSERT = a vendor cannot file a DC or invoice as another vendor.
 CREATE SECURITY POLICY sec.p2p_policy
   ADD FILTER PREDICATE sec.fn_pr(department_id)            ON app.purchase_requisitions,
+  ADD FILTER PREDICATE sec.fn_vendor(vendor_id)            ON app.rfq_invites,   -- a vendor can't see who else was invited
   ADD FILTER PREDICATE sec.fn_quotation(invite_id)         ON app.quotations,
   ADD FILTER PREDICATE sec.fn_quotation_line(quotation_id) ON app.quotation_lines,
   ADD FILTER PREDICATE sec.fn_vendor(vendor_id)            ON app.purchase_orders,
