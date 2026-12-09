@@ -1,0 +1,7 @@
+{
+  "id": "02", "vendor": "zenith", "pdf": [], "seed": ["po", "grn"],
+  "po": {"number": "PO-2026-0101", "date": "2 June 2026", "deadline": "16 June 2026", "deadline_iso": "2026-06-16", "terms": "Net 30 days from invoice date",
+         "lines": [{"item": "NB-NBK-A5", "qty": 40, "price": 250}]},
+  "grn": {"number": "GRN-2026-0201", "iso": "2026-06-12", "lines": [{"item": "NB-NBK-A5", "received": 40, "accepted": 40}]},
+  "inv": {"number": "INV-ZG-2207", "iso": "2026-06-13", "po": "PO-2026-0101", "fmt": "xlsx", "lines": [{"item": "NB-NBK-A5", "qty": 40, "price": 250}]}
+}

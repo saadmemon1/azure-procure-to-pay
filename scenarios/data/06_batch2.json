@@ -1,0 +1,13 @@
+{
+  "id": "06", "vendor": "kpp", "pdf": ["dc", "grn", "inv"], "seed": [],
+  "po": {"number": "PO-2026-0155", "lines": [{"item": "NB-MUG-350W", "qty": 16, "price": 450}]},
+  "dc": {"number": "DC-KPP-4472", "date": "28 July 2026", "vehicle": "KHI-4471 (Own fleet)", "by": "Rashid Ali — Dispatch", "packages": "1 carton",
+         "lines": [{"item": "NB-MUG-350W", "ordered": 4, "qty": 4}],
+         "remarks": "Batch 2. Final 4 units dispatched against PO-2026-0155, completing the order of 16 units."},
+  "grn": {"number": "GRN-2026-0220", "date": "28 July 2026", "iso": "2026-07-28", "dc": "DC-KPP-4472",
+          "lines": [{"item": "NB-MUG-350W", "ordered": 4, "received": 4, "accepted": 4}],
+          "remarks": "Batch 2 received in good condition; all 4 units accepted, 0 rejected. PO is now fully received. Accounts Payable to process payment against 4 accepted units."},
+  "inv": {"number": "INV-KPP-8902", "date": "29 July 2026", "iso": "2026-07-29", "due": "28 August 2026", "po": "PO-2026-0155", "layout": 1, "fmt": "pdf",
+          "lines": [{"item": "NB-MUG-350W", "qty": 4, "price": 450}],
+          "notes": "Batch 2 invoice against PO-2026-0155 for the 4 remaining units at the PO price."}
+}

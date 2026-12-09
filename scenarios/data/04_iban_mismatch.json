@@ -1,0 +1,9 @@
+{
+  "id": "04", "vendor": "crescent", "pdf": [], "seed": ["po", "grn", "bankreq"],
+  "po": {"number": "PO-2026-0103", "date": "8 June 2026", "deadline": "22 June 2026", "deadline_iso": "2026-06-22", "terms": "Net 30 days from invoice date",
+         "lines": [{"item": "NB-LYD-STD", "qty": 50, "price": 120}]},
+  "grn": {"number": "GRN-2026-0203", "iso": "2026-06-19", "lines": [{"item": "NB-LYD-STD", "received": 50, "accepted": 50}]},
+  "bank_request": {"iban": "PK29SPCB0000660077889911", "bank": "Specimen Commercial Bank, Gulshan Branch", "requested_at": "2026-06-20 09:15:00"},
+  "inv": {"number": "INV-CCS-5120", "iso": "2026-06-21", "po": "PO-2026-0103", "fmt": "xlsx", "iban": "PK29SPCB0000660077889911",
+          "lines": [{"item": "NB-LYD-STD", "qty": 50, "price": 120}]}
+}

@@ -1,0 +1,29 @@
+{
+  "buyer": {"name": "Northbridge Systems (Pvt) Limited", "addr": "Plot 27-C, Khayaban-e-Bukhari, DHA Phase VI, Karachi 75500, Pakistan",
+            "contact": "T +92 21 3584 2200 | procurement@northbridge.com.pk", "tax": "NTN 4210987-6 | STRN 17-00-8821-004-55"},
+  "departments": [["HR", "Human Resources"], ["PRC", "Procurement"], ["WH", "Warehouse and Receiving"], ["FIN", "Finance"]],
+  "items": [
+    ["NB-MUG-350W", "Custom Ceramic Mugs with Company Logo (350ml, White)", "350ml capacity, white glazed ceramic body, dishwasher-safe. Single-colour company logo screen-printed on both faces. Individually boxed.", "Units"],
+    ["NB-NBK-A5", "A5 Hardcover Notebook with Company Logo", "A5, 120 ruled pages, hardcover, logo embossed on cover.", "Units"],
+    ["NB-PEN-BLU", "Ball Pen, Blue Ink, Company Branded", "0.7mm tip, blue ink, white barrel with logo.", "Units"],
+    ["NB-LYD-STD", "Staff Lanyard with Card Holder", "20mm woven lanyard, safety clip, clear card holder.", "Units"]
+  ],
+  "staff": [
+    ["Sara Ahmed", "requester", "HR"], ["Bilal Yousuf", "procurement", "PRC"],
+    ["Tariq Mahmood", "warehouse", "WH"], ["Ayesha Kamal", "finance", "FIN"]
+  ],
+  "vendors": {
+    "kpp": {"name": "Karachi Print & Promo", "addr": "Shop 14, Gul Plaza, M.A. Jinnah Road, Karachi 74000", "phone": "+92 21 3272 4418",
+            "email": "sales@kpprint.com.pk", "ntn": "3520114-2", "strn": "17-77-9902-114-82",
+            "bank": "Meezan Bank Limited, M.A. Jinnah Road Branch", "iban": "PK36MEZN0001230044718890", "rep": "Imran Qureshi", "rep_title": "Sales Manager"},
+    "zenith": {"name": "Zenith Gifts Co.", "addr": "Suite 302, Techno City, Hasrat Mohani Road, Karachi 74000", "phone": "+92 21 3241 9077",
+            "email": "quotes@zenithgifts.pk", "ntn": "3901822-7", "strn": null,
+            "bank": "Specimen Commercial Bank, Techno City Branch", "iban": "PK52SPCB0000771200345567", "rep": "Nadia Iqbal", "rep_title": "Business Development"},
+    "alnoor": {"name": "Al-Noor Traders", "addr": "Office 5, Rex Centre, Zaibunnisa Street, Saddar, Karachi 74400", "phone": "+92 21 3565 3310",
+            "email": "info@alnoortraders.pk", "ntn": "2884561-0", "strn": null,
+            "bank": "Specimen Commercial Bank, Saddar Branch", "iban": "PK18SPCB0000550098712234", "rep": "Faisal Noor", "rep_title": "Proprietor"},
+    "crescent": {"name": "Crescent Corporate Supplies", "addr": "22 Corporate Avenue, Block 5, Clifton, Karachi 75600", "phone": "+92 21 3583 6612",
+            "email": "corporate@crescentsupplies.pk", "ntn": "4110293-8", "strn": "17-00-7714-093-21",
+            "bank": "Specimen Commercial Bank, Clifton Branch", "iban": "PK74SPCB0000901133220045", "rep": "Hina Rehman", "rep_title": "Key Accounts"}
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "id": "05", "vendor": "alnoor", "pdf": ["inv"], "seed": [],
+  "inv": {"number": "INV-AN-0457", "date": "24 June 2026", "iso": "2026-06-24", "due": "24 July 2026", "po": "", "layout": 3, "fmt": "pdf",
+          "lines": [{"item": "NB-NBK-A5", "qty": 10, "price": 260}], "notes": "Supplied as discussed with your office. Thank you for your business."}
+}
