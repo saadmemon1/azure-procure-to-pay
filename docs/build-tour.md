@@ -83,3 +83,13 @@ Command: `scripts/db-rebuild.sh` (now also runs `010_roles`, `020_rls`, `030_mas
 | `scripts/ledger-verify.sh` | Prints `Ledger verification succeeded`: proof no bid was tampered with |
 
 Viva story: the tests found that after a "doomed" transaction, `REVERT` itself fails (error 3930), which would leave a pooled connection wearing the previous user's role. Fix: `withRole` rolls back before reverting. A regression test covers it.
+
+## Tasks 8–9: Scenario documents and seed data
+
+Command: `scenarios/.venv/bin/python scenarios/generate.py` turns one JSON file per scenario into the PDFs (3 invoice layouts), the XLSX invoices and the seed SQL, so documents and database can never disagree. Then `scripts/db-rebuild.sh` loads `db/seed/*.sql`.
+
+| Open | Point at |
+|---|---|
+| `scenarios/out/pdf/07_INV-KPP-8831.pdf` next to `scenarios/reference/07_INV-KPP-8831.pdf` | Same values; item code `NB-MUG-350W` added; `SPECIMEN / TEST DATA` footer on every page |
+| Query editor: `SELECT * FROM app.vendors` | 4 fictional vendors, NTN/STRN **masked** for anyone except Finance (the admin sees them in full) |
+| Query editor: `SELECT current_value, last_used_value FROM sys.sequences` | 155 / NULL: seeded history never consumed the live demo numbers |
