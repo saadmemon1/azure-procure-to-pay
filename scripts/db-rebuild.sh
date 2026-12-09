@@ -3,4 +3,4 @@
 set -euo pipefail
 cd "$(dirname "$0")/../db"
 shopt -s nullglob
-"$(dirname "$0")/db-apply.sh" rebuild.sql [0-9][0-9][0-9]_*.sql seed/*.sql
+../scripts/db-apply.sh rebuild.sql [0-9][0-9][0-9]_*.sql seed/*.sql

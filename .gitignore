@@ -7,3 +7,4 @@ ReconAI-main/
 .DS_Store
 drill-*.csv
 .superpowers/
+__pycache__/
