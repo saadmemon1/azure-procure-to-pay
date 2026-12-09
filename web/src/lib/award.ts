@@ -4,8 +4,8 @@ export type RankedQuote = QuoteForRanking & { landedCost: number; rank: number }
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const pkr = (n: number) => 'PKR ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function rankQuotations(quotes: QuoteForRanking[]) {
-  const ranked: RankedQuote[] = quotes
+export function rankQuotations<T extends QuoteForRanking>(quotes: T[]) {
+  const ranked: (T & { landedCost: number; rank: number })[] = quotes
     .map((q) => ({ ...q, landedCost: r2(q.lines.reduce((s, l) => s + l.quantity * l.unitPrice, 0) + q.freightCharge), rank: 0 }))
     .sort((a, b) => a.landedCost - b.landedCost || a.leadTimeDays - b.leadTimeDays || (b.perksScore ?? -1) - (a.perksScore ?? -1))
     .map((q, i) => ({ ...q, rank: i + 1 }));

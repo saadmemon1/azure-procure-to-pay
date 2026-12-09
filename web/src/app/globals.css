@@ -24,3 +24,21 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Shared bits for the role screens (plain Tailwind, no component library). */
+@layer components {
+  .page { @apply mx-auto w-full max-w-5xl p-6 flex flex-col gap-6; }
+  .h1 { @apply text-2xl font-semibold; }
+  .h2 { @apply text-lg font-semibold; }
+  .muted { @apply text-sm text-zinc-500; }
+  .card { @apply rounded border border-zinc-200 p-4 dark:border-zinc-800; }
+  .field { @apply flex flex-col gap-1 text-sm; }
+  .input { @apply rounded border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900; }
+  .btn { @apply rounded bg-zinc-900 px-3 py-1.5 text-sm text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900; }
+  .btn-ghost { @apply rounded border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900; }
+  .link { @apply underline underline-offset-2; }
+  .error { @apply rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200; }
+  .tbl { @apply w-full text-left text-sm; }
+  .tbl th { @apply border-b border-zinc-300 py-1 pr-3 font-medium dark:border-zinc-700; }
+  .tbl td { @apply border-b border-zinc-100 py-1.5 pr-3 align-top dark:border-zinc-900; }
+}
