@@ -93,3 +93,16 @@ Command: `scenarios/.venv/bin/python scenarios/generate.py` turns one JSON file 
 | `scenarios/out/pdf/07_INV-KPP-8831.pdf` next to `scenarios/reference/07_INV-KPP-8831.pdf` | Same values; item code `NB-MUG-350W` added; `SPECIMEN / TEST DATA` footer on every page |
 | Query editor: `SELECT * FROM app.vendors` | 4 fictional vendors, NTN/STRN **masked** for anyone except Finance (the admin sees them in full) |
 | Query editor: `SELECT current_value, last_used_value FROM sys.sequences` | 155 / NULL: seeded history never consumed the live demo numbers |
+
+## Tasks 10–12: Business rules and invoice reading
+
+- `web/src/lib/award.ts`: lowest landed cost → shorter lead time → perks. The rationale sentence is built from the numbers (no AI writing).
+- `web/src/lib/match.ts`: worst finding decides: block > human review > hold > auto-approve. Tolerances come from the `settings` table.
+- Document Intelligence (`prebuilt-invoice`, Entra auth, no API keys) reads PDFs. Each field comes with a confidence; below 0.80 goes to a human.
+
+| Open | Point at |
+|---|---|
+| `nbp2p-docintel-…` → Overview / Networking | F0 tier, key auth disabled, private endpoint |
+| `web/test/unit/match.test.ts` → `scenario 1 holds` | 16 billed vs 12 accepted, 470 vs 450 → hold; should pay 6,372.00 of 8,873.60 |
+
+Viva story (found by testing): Azure read "Grand Total Payable" at only 46–59% confidence, even on the original reference invoice. Relabelled to the common "Invoice Total", it reads at 93–94%. The vendor NTN reads at ~44% (Azure doesn't know the Pakistani label well), but the match never uses it, so it's shown but doesn't count toward confidence.

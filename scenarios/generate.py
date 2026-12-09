@@ -160,7 +160,8 @@ def inv(s):
     if v["strn"]:
         g.append(("VENDOR STRN", v["strn"]))
     return doc(s["vendor"], "COMMERCIAL INVOICE", i["number"], f"Date: {i['date']}", g, PRICED, priced(i["lines"]),
-               [("Sub-total", f"PKR {f2(sub)}"), ("Sales tax @ 18%", f"PKR {f2(tax)}"), ("Grand Total Payable", f"PKR {f2(tot)}")],
+               # ponytail: DI scored "Grand Total Payable" 0.46-0.59 but "Invoice Total" 0.93+, so use the common label
+               [("Sub-total", f"PKR {f2(sub)}"), ("Sales tax @ 18%", f"PKR {f2(tax)}"), ("Invoice Total", f"PKR {f2(tot)}")],
                [("NOTES", i["notes"])] if i.get("notes") else [], [("Prepared By", v["rep"], v["rep_title"]), ("For", v["name"], "")])
     # ponytail: no "amount in words" line (the reference has one); add if a demo needs it
 

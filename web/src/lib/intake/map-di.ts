@@ -15,7 +15,8 @@ export function mapDiResult(result: unknown): ExtractedInvoice {
     if (!f) return;
     const reg = region(f);
     if (reg) fieldRegions[name] = reg;
-    if (typeof f.confidence === 'number') confs.push(f.confidence);
+    // ponytail: vendorTaxId (NTN) is display-only, the match never uses it; DI reads it at ~0.44, so it must not force review
+    if (typeof f.confidence === 'number' && name !== 'vendorTaxId') confs.push(f.confidence);
   };
 
   const lines: ExtractedLine[] = (d.Items?.valueArray ?? []).map((it: any) => {

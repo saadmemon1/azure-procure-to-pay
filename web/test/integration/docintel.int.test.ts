@@ -11,5 +11,6 @@ describe.runIf(process.env.INTEGRATION)('document intelligence', () => {
     const r = await analyzeInvoicePdf(readFileSync(`../scenarios/out/pdf/${file}`));
     console.log(file, JSON.stringify({ po: r.poNumber, codes: r.lines.map((l) => l.itemCode), iban: r.iban, tax: r.vendorTaxId, total: r.total, min: r.minConfidence }));
     expect(r.poNumber).toBe(po);
+    expect(r.minConfidence).toBeGreaterThanOrEqual(0.8); // clean specimen PDFs must not fall into human review
   });
 });
