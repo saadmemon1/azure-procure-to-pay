@@ -10,13 +10,8 @@ import { pkr } from '@/lib/money';
 import { CELL, findingDoc, showFindingValue, type CellHighlight, type Highlight } from '@/lib/review';
 import type { DocKind } from '@/lib/repo/fulfilment';
 
-// Severity colours shared with the HTML cells (globals.css: [data-sev], .nbadge-*): critical red, major amber,
-// minor slate, review violet. The active finding is blue everywhere.
-const POLY: Record<Finding['severity'], string> = {
-  critical: 'fill-red-500/25 stroke-red-600', major: 'fill-amber-400/30 stroke-amber-600',
-  minor: 'fill-slate-400/30 stroke-slate-600', review: 'fill-violet-400/30 stroke-violet-600',
-};
-const DOT: Record<Finding['severity'], string> = { critical: 'fill-red-600', major: 'fill-amber-500', minor: 'fill-slate-500', review: 'fill-violet-600' };
+// Highlighter-pen marks everywhere (PDF boxes, document cells, XLSX cells): light yellow for every finding, bright
+// yellow for the one under review. Severity lives in the findings table only, so marks never cover the text.
 const TABS: [DocKind, string][] = [['po', 'PO'], ['grn', 'GRN'], ['dc', 'DC']];
 const SHEET_PX = 810; // 210mm sheet + a little air; the right pane scales documents down to fit its width
 
@@ -39,7 +34,7 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
   const [tab, setTab] = useState<DocKind>((first != null && findingDoc(findings[first].check)) || 'po');
   const [scale, setScale] = useState(0.75);
   const docPane = useRef<HTMLDivElement>(null);
-  const callout = useRef<HTMLParagraphElement>(null);
+  const tipBox = useRef<HTMLParagraphElement>(null);
   const [pages, setPages] = useState<{ w: number; h: number }[]>([]); // inches
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const docRef = useRef<PDFDocumentProxy | null>(null);
@@ -109,17 +104,16 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
   const selectHighlight = (i: number) => { choose(i); rows.current[i]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 
   // Documents are server-rendered (components/docs.tsx), so their cells are marked here through data attributes
-  // that globals.css styles: severity tint + number badge, data-active for the blue outline.
+  // that globals.css styles: data-mark = light yellow, data-active = bright yellow.
   useEffect(() => {
     for (const el of docPane.current?.querySelectorAll<HTMLElement>('[data-cell]') ?? []) {
       const mine = cells.filter((c) => c.cell === el.dataset.cell);
       if (!mine.length) continue;
-      el.dataset.sev = findings[mine[0].findingIndex].severity;
-      el.dataset.n = mine.map((c) => c.findingIndex + 1).join(' ');
+      el.dataset.mark = '';
       el.dataset.finding = String(mine[0].findingIndex);
       el.toggleAttribute('data-active', mine.some((c) => c.findingIndex === active));
     }
-  }, [cells, findings, active]);
+  }, [cells, active]);
 
   // Fit the 210mm sheets to the pane's width.
   useEffect(() => {
@@ -130,29 +124,37 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
     return () => ro.disconnect();
   }, []);
 
-  // One-line explanation under the active finding's cell in the visible tab, and scroll that cell into the pane.
+  // Scroll the active finding's cell in the visible tab to the middle of the pane.
   useEffect(() => {
-    const pane = docPane.current, box = callout.current;
-    if (!pane || !box) return;
+    const pane = docPane.current;
     const c = cells.find((x) => x.findingIndex === active && x.doc === tab);
-    const el = c && pane.querySelector<HTMLElement>(`[data-tab="${tab}"] [data-cell="${CSS.escape(c.cell)}"]`);
-    box.hidden = !el;
-    if (!c || !el) return;
-    box.textContent = `${c.findingIndex + 1}. ${c.explanation}`;
-    const p = pane.getBoundingClientRect(), r = el.getBoundingClientRect();
-    const top = r.bottom - p.top + pane.scrollTop + 8;
-    box.style.top = `${top}px`;
-    box.style.left = `${Math.max(8, Math.min(r.left - p.left + pane.scrollLeft, pane.clientWidth - box.offsetWidth - 8))}px`;
+    const el = c && pane?.querySelector<HTMLElement>(`[data-tab="${tab}"] [data-cell="${CSS.escape(c.cell)}"]`);
+    if (!pane || !el) return;
+    const top = el.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     pane.scrollTo({ top: Math.max(0, top - pane.clientHeight / 2), behavior: reduced ? 'auto' : 'smooth' });
   }, [cells, active, tab, scale]);
+
+  // Explanation tooltip: only while the mouse is over a marked cell; sits above it (below if there's no room).
+  const showTip = (target: EventTarget) => {
+    const pane = docPane.current, box = tipBox.current;
+    if (!pane || !box) return;
+    const el = (target as HTMLElement).closest<HTMLElement>('[data-mark]');
+    box.hidden = !el;
+    if (!el) return;
+    box.textContent = cells.filter((c) => c.cell === el.dataset.cell && c.doc === tab).map((c) => `${c.findingIndex + 1}. ${c.explanation}`).join('\n');
+    const p = pane.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const above = r.top - p.top + pane.scrollTop - box.offsetHeight - 6;
+    box.style.top = `${above >= pane.scrollTop ? above : r.bottom - p.top + pane.scrollTop + 6}px`;
+    box.style.left = `${Math.max(8, Math.min(r.left - p.left + pane.scrollLeft, pane.clientWidth - box.offsetWidth - 8))}px`;
+  };
 
   // XLSX: the finding index that flags this line's cell, if any
   const flagged = (l: ExtractedLine, col: string) => findings.findIndex((f) => CELL[f.check] === col && (f.itemCode ?? null) === l.itemCode);
   const xlsxCell = (l: ExtractedLine, col: string, v: ReactNode) => {
     const i = flagged(l, col);
     return i < 0 ? <td>{v}</td> : (
-      <td data-sev={findings[i].severity} data-n={i + 1} data-active={i === active || undefined} onClick={() => selectHighlight(i)}>{v}</td>
+      <td data-mark="" data-active={i === active || undefined} title={`${i + 1}. ${findings[i].message}`} onClick={() => selectHighlight(i)}>{v}</td>
     );
   };
   const docsFor = (d: DocKind) => cells.filter((c) => c.doc === d).map((c) => c.findingIndex);
@@ -167,7 +169,7 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
             <tbody>
               {findings.map((f, i) => (
                 <tr key={i} ref={(el) => { rows.current[i] = el; }} onClick={() => selectRow(i)}
-                  className={`cursor-pointer ${i === active ? 'bg-blue-50 outline-2 -outline-offset-2 outline-blue-600 dark:bg-blue-950' : 'hover:bg-zinc-50 dark:hover:bg-zinc-900'}`}>
+                  className={`cursor-pointer ${i === active ? 'bg-yellow-100 dark:bg-yellow-900/40' : 'hover:bg-zinc-50 dark:hover:bg-zinc-900'}`}>
                   <td><span className={`nbadge nbadge-${f.severity}`}>{i + 1}</span></td>
                   <td className={`font-medium sev-${f.severity}`}>{f.severity}</td><td className="font-mono">{f.check}</td>
                   <td className="font-mono">{f.itemCode ?? ''}</td><td>{showFindingValue(f.check, f.expected)}</td><td>{showFindingValue(f.check, f.actual)}</td>
@@ -179,7 +181,7 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
         ) : <p className="muted">Clean match: no findings.</p>}
       </section>
 
-      <div className={`grid gap-4 lg:grid-cols-2 ${active != null ? 'marks-dim' : ''}`}>
+      <div className="grid gap-4 lg:grid-cols-2">
         <section className="flex min-w-0 flex-col gap-2">
           <h2 className="h2">Invoice as uploaded</h2>
           {lines ? (
@@ -202,19 +204,15 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
               {pages.map((size, k) => (
                 <div key={k} ref={(el) => { pageEls.current[k] = el; }} className="relative mb-2 bg-white shadow-sm" style={{ aspectRatio: `${size.w} / ${size.h}` }}>
                   <canvas ref={(el) => { canvases.current[k] = el; }} className="absolute inset-0 h-full w-full" />
-                  <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none">
+                  <svg className="absolute inset-0 h-full w-full mix-blend-multiply" viewBox={`0 0 ${size.w} ${size.h}`} preserveAspectRatio="none">
                     {highlights.filter((h) => h.page === k + 1).map((h, j) => {
-                      const on = h.findingIndex === active, sev = findings[h.findingIndex].severity;
-                      const x = Math.min(...h.polygon.filter((_, n) => n % 2 === 0)), y = Math.min(...h.polygon.filter((_, n) => n % 2));
+                      // multiply blend = highlighter pen: the yellow tints the paper, the black text stays black
+                      const on = h.findingIndex === active;
                       return (
-                        <g key={j} onClick={() => selectHighlight(h.findingIndex)}
-                          className={`cursor-pointer transition-opacity ${active != null && !on ? 'opacity-40' : ''}`}>
+                        <polygon key={j} points={toPoints(h.polygon)} onClick={() => selectHighlight(h.findingIndex)}
+                          className={`cursor-pointer transition-colors ${on ? 'fill-yellow-300' : 'fill-yellow-100'}`}>
                           <title>{`${h.findingIndex + 1}. ${h.reason}`}</title>
-                          {on && <polygon points={toPoints(h.polygon)} strokeWidth={0.1} className="fill-none stroke-blue-500/40" />}
-                          <polygon points={toPoints(h.polygon)} strokeWidth={on ? 0.035 : 0.015} className={`${POLY[sev]} ${on ? 'stroke-blue-600' : ''}`} />
-                          <circle cx={x} cy={y} r={0.09} className={DOT[sev]} />
-                          <text x={x} y={y} fontSize={0.11} textAnchor="middle" dominantBaseline="central" className="fill-white font-semibold">{h.findingIndex + 1}</text>
-                        </g>
+                        </polygon>
                       );
                     })}
                   </svg>
@@ -234,6 +232,7 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
             ))}
           </div>
           <div ref={docPane} className="relative h-[75vh] overflow-auto rounded border border-zinc-200 bg-zinc-100 p-2 dark:border-zinc-800 dark:bg-zinc-900"
+            onMouseOver={(e) => showTip(e.target)} onMouseLeave={() => { if (tipBox.current) tipBox.current.hidden = true; }}
             onClick={(e) => { const t = (e.target as HTMLElement).closest<HTMLElement>('[data-finding]'); if (t) selectHighlight(Number(t.dataset.finding)); }}>
             {/* ponytail: CSS zoom (all current browsers); stacked GRNs / DCs scroll inside the pane */}
             <div style={{ zoom: scale }}>
@@ -241,7 +240,7 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
                 <div key={d} data-tab={d} hidden={tab !== d} className="flex flex-col gap-4">{{ po, grn, dc }[d]}</div>
               ))}
             </div>
-            <p ref={callout} hidden className="absolute z-20 max-w-[90%] rounded border-2 border-blue-600 bg-white px-2 py-1 text-sm font-medium text-blue-900 shadow-lg" />
+            <p ref={tipBox} hidden className="pointer-events-none absolute z-20 max-w-sm rounded bg-zinc-900 px-2 py-1 text-xs whitespace-pre-line text-white shadow-lg" />
           </div>
         </section>
       </div>

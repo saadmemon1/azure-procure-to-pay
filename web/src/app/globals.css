@@ -58,21 +58,15 @@ body {
   .sev-minor { @apply text-slate-500 dark:text-slate-400; }
   .sev-review { @apply text-violet-700 dark:text-violet-300; }
 
-  /* Finding marks (match review): every marked cell is tinted by severity and carries its finding's number; the active
-     finding is outlined blue with a glow and the rest fade. review-viewer.tsx sets data-sev / data-n / data-active. */
+  /* Finding marks (match review), highlighter style: light yellow = a finding, bright yellow = the one under review.
+     review-viewer.tsx sets data-mark / data-active. Dark text so XLSX cells stay readable in dark mode too. */
   .nbadge { @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold text-white; }
-  .nbadge-critical, [data-sev="critical"]::after { @apply bg-red-600; }
-  .nbadge-major, [data-sev="major"]::after { @apply bg-amber-500; }
-  .nbadge-minor, [data-sev="minor"]::after { @apply bg-slate-500; }
-  .nbadge-review, [data-sev="review"]::after { @apply bg-violet-600; }
-  [data-sev] { @apply relative cursor-pointer transition-opacity; }
-  [data-sev="critical"] { @apply bg-red-100 text-red-900; }
-  [data-sev="major"] { @apply bg-amber-100 text-amber-900; }
-  [data-sev="minor"] { @apply bg-slate-200 text-slate-900; }
-  [data-sev="review"] { @apply bg-violet-100 text-violet-900; }
-  [data-sev]::after { content: attr(data-n); @apply absolute -top-2 -right-2 z-10 rounded-full px-1 text-[10px] leading-4 font-semibold text-white; }
-  [data-active] { @apply z-10 outline-3 outline-offset-1 outline-blue-600 shadow-[0_0_0_6px_rgb(37_99_235/0.3)]; }
-  .marks-dim [data-sev]:not([data-active]) { @apply opacity-40; }
+  .nbadge-critical { @apply bg-red-600; }
+  .nbadge-major { @apply bg-amber-500; }
+  .nbadge-minor { @apply bg-slate-500; }
+  .nbadge-review { @apply bg-violet-600; }
+  [data-mark] { @apply cursor-pointer bg-yellow-100 text-zinc-900 transition-colors; }
+  [data-mark][data-active] { @apply bg-yellow-300; }
 
   /* Document sheet (components/docs.tsx): white A4 paper in light and dark mode; fills the page when printed. */
   .doc-sheet {
