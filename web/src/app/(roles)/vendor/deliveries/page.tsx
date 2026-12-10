@@ -28,7 +28,10 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
       {error && <p className="error">{error}</p>}
       {pos.map((po) => (
         <form key={po.poId} action={dispatch} className="card flex flex-col gap-3">
-          <h2 className="h2 font-mono">{po.poNumber}</h2>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="h2 font-mono">{po.poNumber}</h2>
+            <a href={`/documents/po/${encodeURIComponent(po.poNumber)}`} target="_blank" className="link text-sm">View / download PO</a>
+          </div>
           <input type="hidden" name="po" value={po.poId} />
           <table className="tbl">
             <thead><tr><th>Item</th><th>Ordered</th><th>Delivered so far</th><th>This delivery</th></tr></thead>
@@ -44,7 +47,11 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
               ))}
             </tbody>
           </table>
-          {po.dcs.length > 0 && <p className="muted">Challans filed: {po.dcs.map((d) => d.dcNumber).join(', ')}</p>}
+          {po.dcs.length > 0 && (
+            <p className="muted">Challans filed: {po.dcs.map((d, k) => (
+              <span key={d.dcId}>{k > 0 && ', '}<a href={`/documents/dc/${encodeURIComponent(d.dcNumber)}`} target="_blank" className="link">{d.dcNumber}</a></span>
+            ))}</p>
+          )}
           <div className="flex flex-wrap items-end gap-3">
             <label className="field">Delivery challan no.<input name="dc_number" required className="input" placeholder="DC-KPP-4410" /></label>
             <label className="field">Delivered on<input name="delivered_on" type="date" required className="input" /></label>

@@ -119,3 +119,90 @@ export async function recordGrn(ctx: DbContext, poId: number,
   const row = r.recordset[0];
   return { grnId: row.grn_id, grnNumber: row.grn_number };
 }
+
+// ---------- Documents (PO / DC / GRN rendered from rows, components/docs.tsx) ----------
+export type DocKind = 'po' | 'grn' | 'dc';
+export type PoDoc = {
+  poNumber: string; poDate: Date | null; vendorName: string; vendorEmail: string; rfqNumber: string | null; quotationRef: string | null;
+  prNumber: string | null; deliveryDeadline: Date; paymentTerms: string; freight: number; rationale: string | null; preparedBy: string | null;
+  lines: { itemCode: string; description: string; uom: string; quantity: number; unitPrice: number }[];
+};
+export type GrnDoc = {
+  grnNumber: string; receivedOn: Date; poNumber: string; dcNumber: string | null; vendorName: string; receivedBy: string;
+  poQty: number; cumulativeReceived: number;
+  lines: { itemCode: string; description: string; uom: string; ordered: number; received: number; accepted: number; rejected: number; short: number }[];
+};
+export type DcDoc = {
+  dcNumber: string; deliveredOn: Date; poNumber: string; vendorName: string; vendorEmail: string; vendorTax: string;
+  lines: { itemCode: string; description: string; uom: string; ordered: number; delivered: number; balance: number }[];
+};
+export type PoDocs = { po: PoDoc; grns: GrnDoc[]; dcs: DcDoc[] };
+
+// A PO with all its GRNs and DCs, found by PO id or by any one document's number. RLS decides visibility: every
+// lookup and every query goes through purchase_orders / grns / delivery_challans, so a vendor gets only its own
+// (null = not visible). PR and quotation refs come back NULL for roles RLS hides them from (warehouse, vendor).
+// ponytail: DC numbers are the vendor's own and not unique; a number shared across vendors shows the newest DC.
+export async function getDocuments(ctx: DbContext, key: { poId: number } | { kind: DocKind; number: string }): Promise<PoDocs | null> {
+  const r = await withRole(ctx, `
+    DECLARE @p INT = COALESCE(@po_id,
+      (SELECT po_id FROM app.purchase_orders WHERE @kind = 'po' AND po_number = @number),
+      (SELECT po_id FROM app.grns WHERE @kind = 'grn' AND grn_number = @number),
+      (SELECT TOP 1 po_id FROM app.delivery_challans WHERE @kind = 'dc' AND dc_number = @number ORDER BY dc_id DESC));
+    SELECT po.po_number, po.delivery_deadline, po.payment_terms, v.name AS vendor_name, v.email AS vendor_email, v.ntn, v.strn,
+           a.awarded_at, a.rationale, u.display_name AS prepared_by, r.rfq_number, pr.pr_number, q.quotation_ref, q.freight_charge
+    FROM app.purchase_orders po JOIN app.vendors v ON v.vendor_id = po.vendor_id
+    LEFT JOIN app.awards a ON a.award_id = po.award_id
+    LEFT JOIN app.app_users u ON u.user_id = a.awarded_by
+    LEFT JOIN app.rfqs r ON r.rfq_id = a.rfq_id
+    LEFT JOIN app.purchase_requisitions pr ON pr.pr_id = r.pr_id
+    LEFT JOIN app.quotations q ON q.quotation_id = a.quotation_id
+    WHERE po.po_id = @p;
+    SELECT pl.po_line_id, pl.item_code, it.description, it.uom, pl.quantity, pl.unit_price
+    FROM app.po_lines pl JOIN app.purchase_orders po ON po.po_id = pl.po_id JOIN app.items it ON it.item_code = pl.item_code
+    WHERE pl.po_id = @p ORDER BY pl.po_line_id;
+    SELECT g.grn_id, g.grn_number, g.received_on, dc.dc_number, u.display_name AS received_by, gl.po_line_id, gl.qty_received, gl.qty_accepted, gl.qty_rejected
+    FROM app.grns g JOIN app.grn_lines gl ON gl.grn_id = g.grn_id JOIN app.app_users u ON u.user_id = g.received_by
+    LEFT JOIN app.delivery_challans dc ON dc.dc_id = g.dc_id
+    WHERE g.po_id = @p ORDER BY g.grn_id, gl.po_line_id;
+    SELECT dc.dc_id, dc.dc_number, dc.delivered_on, dl.po_line_id, dl.qty_delivered
+    FROM app.delivery_challans dc JOIN app.dc_lines dl ON dl.dc_id = dc.dc_id
+    WHERE dc.po_id = @p ORDER BY dc.dc_id, dl.po_line_id;`,
+  'poId' in key ? { po_id: key.poId, kind: null, number: null } : { po_id: null, kind: key.kind, number: key.number });
+  const [[h], poLines, grnRows, dcRows] = r.recordsets as unknown as [
+    { po_number: string; delivery_deadline: Date; payment_terms: string; vendor_name: string; vendor_email: string; ntn: string; strn: string | null;
+      awarded_at: Date | null; rationale: string | null; prepared_by: string | null; rfq_number: string | null; pr_number: string | null;
+      quotation_ref: string | null; freight_charge: number | null }[],
+    { po_line_id: number; item_code: string; description: string; uom: string; quantity: number; unit_price: number }[],
+    { grn_id: number; grn_number: string; received_on: Date; dc_number: string | null; received_by: string; po_line_id: number;
+      qty_received: number; qty_accepted: number; qty_rejected: number }[],
+    { dc_id: number; dc_number: string; delivered_on: Date; po_line_id: number; qty_delivered: number }[],
+  ];
+  if (!h) return null;
+  const pl = new Map(poLines.map((l) => [l.po_line_id, l]));
+  const item = (id: number) => ({ itemCode: pl.get(id)!.item_code, description: pl.get(id)!.description, uom: pl.get(id)!.uom, ordered: pl.get(id)!.quantity });
+  const groups = <T, K>(rows: T[], k: (r: T) => K) => [...rows.reduce((m, x) => m.set(k(x), [...(m.get(k(x)) ?? []), x]), new Map<K, T[]>()).values()];
+  // running totals per PO line, in document order: "short" / "balance" as of each document, like the paper ones
+  const received = new Map<number, number>(), delivered = new Map<number, number>();
+  const add = (m: Map<number, number>, id: number, n: number) => m.set(id, (m.get(id) ?? 0) + n).get(id)!;
+  const poQty = poLines.reduce((t, l) => t + l.quantity, 0);
+  return {
+    po: {
+      poNumber: h.po_number, poDate: h.awarded_at, vendorName: h.vendor_name, vendorEmail: h.vendor_email, rfqNumber: h.rfq_number,
+      quotationRef: h.quotation_ref, prNumber: h.pr_number, deliveryDeadline: h.delivery_deadline, paymentTerms: h.payment_terms,
+      freight: h.freight_charge ?? 0, rationale: h.rationale, preparedBy: h.prepared_by,
+      lines: poLines.map((l) => ({ itemCode: l.item_code, description: l.description, uom: l.uom, quantity: l.quantity, unitPrice: l.unit_price })),
+    },
+    grns: groups(grnRows, (g) => g.grn_id).map((g) => ({
+      grnNumber: g[0].grn_number, receivedOn: g[0].received_on, poNumber: h.po_number, dcNumber: g[0].dc_number, vendorName: h.vendor_name,
+      receivedBy: g[0].received_by, poQty,
+      lines: g.map((l) => ({ ...item(l.po_line_id), received: l.qty_received, accepted: l.qty_accepted, rejected: l.qty_rejected,
+        short: item(l.po_line_id).ordered - add(received, l.po_line_id, l.qty_received) })),
+      cumulativeReceived: [...received.values()].reduce((t, n) => t + n, 0),
+    })),
+    dcs: groups(dcRows, (d) => d.dc_id).map((d) => ({
+      dcNumber: d[0].dc_number, deliveredOn: d[0].delivered_on, poNumber: h.po_number, vendorName: h.vendor_name, vendorEmail: h.vendor_email,
+      vendorTax: `NTN ${h.ntn}${h.strn ? ` | STRN ${h.strn}` : ''}`, // masked for every role but Finance (030_masking)
+      lines: d.map((l) => ({ ...item(l.po_line_id), delivered: l.qty_delivered, balance: item(l.po_line_id).ordered - add(delivered, l.po_line_id, l.qty_delivered) })),
+    })),
+  };
+}

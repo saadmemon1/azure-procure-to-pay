@@ -101,7 +101,10 @@ export default async function RfqPage({ params, searchParams }: {
 
       {po && (
         <section className="card flex flex-col gap-2">
-          <h2 className="h2">Purchase order <span className="font-mono">{po.poNumber}</span></h2>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="h2">Purchase order <span className="font-mono">{po.poNumber}</span></h2>
+            <a href={`/documents/po/${encodeURIComponent(po.poNumber)}`} target="_blank" className="link text-sm">View / download PO</a>
+          </div>
           <p className="text-sm">Vendor: <strong>{po.vendorName}</strong> · Deliver by {po.deliveryDeadline.toISOString().slice(0, 10)} · {po.paymentTerms} · Status: <span className={`chip chip-${po.status}`}>{po.status.replace('_', ' ')}</span></p>
           {awarded?.perks_judgement && <p className="muted">Perks judgement: {awarded.perks_judgement}</p>}
           <table className="tbl">

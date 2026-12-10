@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import type { DbContext } from '@/lib/db';
 import { errorCode } from '@/lib/repo/sourcing';
-import { recordDispatch, recordGrn } from '@/lib/repo/fulfilment';
+import { getDocuments, recordDispatch, recordGrn } from '@/lib/repo/fulfilment';
 import { submitInvoice, decideInvoice, requestBankChange, applyBankChange, getInvoiceFile, getReviewDocs, listMatchFindings } from '@/lib/repo/invoice';
 import { getBlob } from '@/lib/blob';
 import { setEventSink } from '@/lib/events';
@@ -107,7 +107,10 @@ describe.skipIf(!process.env.INTEGRATION)('invoices: intake, match, decisions, b
     expect((await listMatchFindings(nadia)).some((d) => d.invoice_id === ids['01'])).toBe(false);
     const docs = await getReviewDocs(ayesha, ids['01']);
     expect(docs?.extracted?.lines[0].cellRegions?.quantity?.page).toBe(1);
-    expect(docs?.poLines[0]).toMatchObject({ item_code: 'NB-MUG-350W', unit_price: 450 });
+    expect(docs?.tolerancePct).toBe(2);
+    const d = await getDocuments(ayesha, { poId: docs!.poId! });
+    expect(d?.po.lines[0]).toMatchObject({ itemCode: 'NB-MUG-350W', unitPrice: 450 });
+    expect(d?.grns.map((g) => g.lines[0].accepted)).toEqual([12]);
   });
 
   it('02 XLSX uploaded by Finance on the vendor\'s behalf: auto_approved', async () => {

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { mapDiResult } from '@/lib/intake/map-di';
 import type { Finding } from '@/lib/match';
-import { cellHighlights, highlightsFor, summarySentence, vendorReasons } from '@/lib/review';
+import { cellHighlights, findingDoc, highlightsFor, summarySentence, vendorReasons } from '@/lib/review';
 
 const extracted = mapDiResult(JSON.parse(readFileSync('test/fixtures/di-inv-kpp-8831.json', 'utf8')));
 // scenario 1 as matchInvoice writes it (see match.test.ts 'scenario 1 holds')
@@ -30,11 +30,28 @@ describe('review', () => {
     const h = highlightsFor([f('tax'), f('po_unknown'), f('low_confidence')], extracted);
     expect(h.map((x) => [x.polygon, x.findingIndex])).toEqual([[extracted.fieldRegions.taxAmount.polygon, 0], [extracted.fieldRegions.poNumber.polygon, 1]]);
   });
-  it('cellHighlights marks po unit_price and grn accepted', () => {
-    expect(cellHighlights(s1)).toEqual([
-      { doc: 'grn', itemCode: 'NB-MUG-350W', column: 'accepted' },
-      { doc: 'po', itemCode: 'NB-MUG-350W', column: 'unit_price' },
+  it('cellHighlights marks grn accepted and po unit_price, with explanations', () => {
+    expect(cellHighlights(s1, { tolerancePct: 2, grnNumbers: ['GRN-2026-0219'] })).toEqual([
+      { doc: 'grn', cell: 'grn:NB-MUG-350W:accepted', findingIndex: 0, explanation: 'GRN-2026-0219 accepted 12 not yet invoiced; invoice bills 16' },
+      { doc: 'po', cell: 'po:NB-MUG-350W:unit_price', findingIndex: 1, explanation: 'PO price PKR 450.00; invoice PKR 470.00 (+4.44%, tolerance 2%)' },
     ]);
+    expect(cellHighlights([s1[1]])[0].explanation).toBe('PO price PKR 450.00; invoice PKR 470.00 (+4.44%)'); // no tolerance known
+  });
+  it('cellHighlights covers the dc, quote and po-level checks; invoice-only checks have no cell', () => {
+    const c = cellHighlights([
+      f('dc_grn_mismatch', { severity: 'minor', itemCode: 'NB-MUG-350W', expected: '16', actual: '12' }),
+      f('po_quote_mismatch', { severity: 'major', itemCode: 'NB-MUG-350W', expected: '440.00', actual: '450.00' }),
+      f('po_vendor_mismatch'), f('tax'), f('iban_mismatch'),
+    ]);
+    expect(c.map((x) => [x.cell, x.findingIndex, x.explanation])).toEqual([
+      ['dc:NB-MUG-350W:qty', 0, 'DC dispatched 16; GRN received 12'],
+      ['po:NB-MUG-350W:unit_price', 1, 'Awarded quotation PKR 440.00; PO PKR 450.00'],
+      ['po:po_number', 2, 'internal detail'],
+    ]);
+  });
+  it('findingDoc picks the tab that disagrees', () => {
+    expect((['price_above_po', 'price_within_tolerance', 'po_quote_mismatch', 'po_unknown', 'qty_over_accepted', 'dc_grn_mismatch', 'tax'] as const).map(findingDoc))
+      .toEqual(['po', 'po', 'po', 'po', 'grn', 'dc', null]);
   });
   it('summary sentence for scenario 1', () => {
     expect(summarySentence(s1)).toBe('Billed 16 units but 12 were accepted; unit price PKR 470.00 vs PO PKR 450.00 (+4.44%)');

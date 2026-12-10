@@ -202,26 +202,15 @@ export async function getInvoice(ctx: DbContext, invoiceId: number) {
   return head ? { head, lines, match, findings, approvals } : null;
 }
 
-// Match review (Finance): the stored extraction (with DI regions) plus the PO and its GRNs as database rows.
+// Match review (Finance): the stored extraction (with DI regions), the invoice's PO (documents via getDocuments)
+// and the price tolerance for the explanations.
 export async function getReviewDocs(ctx: DbContext, invoiceId: number) {
   const r = await withRole(ctx, `
-    DECLARE @po INT = (SELECT po_id FROM app.invoices WHERE invoice_id = @id);
-    SELECT extracted_json FROM app.invoices WHERE invoice_id = @id;
-    SELECT po.po_number, v.name AS vendor_name, po.delivery_deadline, po.payment_terms
-    FROM app.purchase_orders po JOIN app.vendors v ON v.vendor_id = po.vendor_id WHERE po.po_id = @po;
-    SELECT pl.item_code, it.description, pl.quantity, pl.unit_price
-    FROM app.po_lines pl JOIN app.items it ON it.item_code = pl.item_code WHERE pl.po_id = @po ORDER BY pl.po_line_id;
-    SELECT g.grn_id, g.grn_number, g.received_on, pl.item_code, it.description, pl.quantity AS ordered, gl.qty_received, gl.qty_accepted, gl.qty_rejected
-    FROM app.grns g JOIN app.grn_lines gl ON gl.grn_id = g.grn_id JOIN app.po_lines pl ON pl.po_line_id = gl.po_line_id
-    JOIN app.items it ON it.item_code = pl.item_code
-    WHERE g.po_id = @po ORDER BY g.grn_id, pl.po_line_id;`, { id: invoiceId });
-  const [[inv], [po], poLines, grnLines] = r.recordsets as unknown as [
-    { extracted_json: string | null }[], { po_number: string; vendor_name: string; delivery_deadline: Date; payment_terms: string }[],
-    { item_code: string; description: string; quantity: number; unit_price: number }[],
-    { grn_id: number; grn_number: string; received_on: Date; item_code: string; description: string; ordered: number; qty_received: number; qty_accepted: number; qty_rejected: number }[],
-  ];
+    SELECT extracted_json, po_id FROM app.invoices WHERE invoice_id = @id;
+    SELECT value FROM app.settings WHERE [key] = 'price_tolerance_pct';`, { id: invoiceId });
+  const [[inv], [tol]] = r.recordsets as unknown as [{ extracted_json: string | null; po_id: number | null }[], { value: number }[]];
   if (!inv) return null;
-  return { extracted: inv.extracted_json ? (JSON.parse(inv.extracted_json) as ExtractedInvoice) : null, po: po ?? null, poLines, grnLines };
+  return { extracted: inv.extracted_json ? (JSON.parse(inv.extracted_json) as ExtractedInvoice) : null, poId: inv.po_id, tolerancePct: tol?.value ?? null };
 }
 
 // The uploaded file. RLS decides: a vendor finds only its own invoices' files, Finance finds all.

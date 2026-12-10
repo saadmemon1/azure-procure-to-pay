@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import type { DbContext } from '@/lib/db';
 import { errorCode } from '@/lib/repo/sourcing';
-import { openPos, recordDispatch, recordGrn } from '@/lib/repo/fulfilment';
+import { getDocuments, openPos, recordDispatch, recordGrn } from '@/lib/repo/fulfilment';
 import { devExec } from './dev';
 
 const sfx = randomUUID().slice(0, 8).toUpperCase();
@@ -67,5 +67,16 @@ describe.skipIf(!process.env.INTEGRATION)('fulfilment: DC + GRN (integration)', 
   it('second GRN for the remaining 4: PO received', async () => {
     await recordGrn(ctxs['Tariq Mahmood'], f.poId, { dcId: null, lines: line(4, 4, 0) });
     expect(await status()).toBe('received');
+  });
+
+  it('documents: one PO with its DC and both GRNs, running balances; another vendor sees nothing (RLS)', async () => {
+    const d = (await getDocuments(ctxs['Imran Qureshi'], { kind: 'dc', number: `DC-${sfx}` }))!;
+    expect(d.po).toMatchObject({ poNumber: `PO-T-${sfx}`, poDate: null, rfqNumber: null, freight: 0 });
+    expect(d.dcs.map((x) => [x.dcNumber, x.lines[0].delivered, x.lines[0].balance])).toEqual([[`DC-${sfx}`, 12, 4]]);
+    expect(d.grns.map((g) => [g.dcNumber, g.lines[0].accepted, g.lines[0].short, g.cumulativeReceived])).toEqual([[`DC-${sfx}`, 12, 4, 12], [null, 4, 0, 16]]);
+    const g = (await getDocuments(ctxs['Tariq Mahmood'], { kind: 'grn', number: d.grns[1].grnNumber }))!;
+    expect(g.po.poNumber).toBe(`PO-T-${sfx}`);
+    expect(await getDocuments(ctxs['Nadia Iqbal'], { kind: 'po', number: `PO-T-${sfx}` })).toBeNull();
+    expect(await getDocuments(ctxs['Nadia Iqbal'], { poId: f.poId })).toBeNull();
   });
 });

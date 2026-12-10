@@ -3,6 +3,7 @@
 import type { BoundingRegion, ExtractedInvoice, ExtractedLine } from '@/lib/intake/types';
 import type { CheckType, Finding } from '@/lib/match';
 import { pkr } from '@/lib/money';
+import type { DocKind } from '@/lib/repo/fulfilment';
 
 // discrepancies row (getInvoice) -> Finding
 export const toFinding = (d: { check_type: string; severity: string; item_code: string | null; expected: string | null; actual: string | null; message: string }): Finding =>
@@ -41,13 +42,32 @@ export function highlightsFor(findings: Finding[], extracted: ExtractedInvoice):
   return out;
 }
 
-export type CellHighlight = { doc: 'po' | 'grn'; itemCode: string; column: 'quantity' | 'unit_price' | 'accepted' };
-const DOC_CELL: Partial<Record<CheckType, Omit<CellHighlight, 'itemCode'>>> = {
-  qty_over_accepted: { doc: 'grn', column: 'accepted' }, price_above_po: { doc: 'po', column: 'unit_price' },
-  price_within_tolerance: { doc: 'po', column: 'unit_price' }, po_quote_mismatch: { doc: 'po', column: 'unit_price' },
+// Which of our own documents disagrees with the invoice: the match review's right-hand tab for a finding.
+export const findingDoc = (check: CheckType): DocKind | null =>
+  check === 'qty_over_accepted' ? 'grn' : check === 'dc_grn_mismatch' ? 'dc' : /^(po|price)_/.test(check) ? 'po' : null;
+
+// The data-cell (components/docs.tsx) each check points at, with a one-line explanation built from the finding.
+export type CellHighlight = { doc: DocKind; cell: string; findingIndex: number; explanation: string };
+const DOC_COLUMN: Partial<Record<CheckType, string>> = {
+  qty_over_accepted: 'accepted', price_above_po: 'unit_price', price_within_tolerance: 'unit_price', po_quote_mismatch: 'unit_price', dc_grn_mismatch: 'qty',
 };
-export function cellHighlights(findings: Finding[]): CellHighlight[] {
-  return findings.flatMap((f) => (DOC_CELL[f.check] && f.itemCode ? [{ ...DOC_CELL[f.check]!, itemCode: f.itemCode }] : []));
+function explain(f: Finding, o: { tolerancePct?: number | null; grnNumbers?: string[] }): string {
+  const e = Number(f.expected), a = Number(f.actual);
+  switch (f.check) {
+    case 'price_above_po': case 'price_within_tolerance':
+      return `PO price ${pkr(e)}; invoice ${pkr(a)} (+${(((a - e) / e) * 100).toFixed(2)}%${o.tolerancePct != null ? `, tolerance ${o.tolerancePct}%` : ''})`;
+    case 'po_quote_mismatch': return `Awarded quotation ${pkr(e)}; PO ${pkr(a)}`;
+    case 'qty_over_accepted': return `${o.grnNumbers?.join(', ') || 'GRN'} accepted ${f.expected} not yet invoiced; invoice bills ${f.actual}`;
+    case 'dc_grn_mismatch': return `DC dispatched ${f.expected}; GRN ${f.severity === 'minor' ? 'received' : 'accepted'} ${f.actual}`;
+    default: return f.message;
+  }
+}
+export function cellHighlights(findings: Finding[], o: { tolerancePct?: number | null; grnNumbers?: string[] } = {}): CellHighlight[] {
+  return findings.flatMap((f, i) => {
+    const doc = findingDoc(f.check), col = DOC_COLUMN[f.check];
+    const cell = col && f.itemCode ? `${doc}:${f.itemCode}:${col}` : f.check === 'po_vendor_mismatch' ? 'po:po_number' : null;
+    return doc && cell ? [{ doc, cell, findingIndex: i, explanation: explain(f, o) }] : [];
+  });
 }
 
 export function summarySentence(findings: Finding[]): string {
