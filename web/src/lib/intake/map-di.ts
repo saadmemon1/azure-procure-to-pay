@@ -23,7 +23,8 @@ export function mapDiResult(result: unknown): ExtractedInvoice {
     const o = it.valueObject ?? {};
     // ponytail: code only from ProductCode (DI returns it for this layout); no regex fallback until a layout needs it.
     const line = { itemCode: str(o.ProductCode), description: str(o.Description), quantity: num(o.Quantity), unitPrice: num(o.UnitPrice), amount: num(o.Amount),
-      confidence: it.confidence ?? null, region: region(it) ?? region(o.ProductCode) ?? region(o.Description) };
+      confidence: it.confidence ?? null, region: region(it) ?? region(o.ProductCode) ?? region(o.Description),
+      cellRegions: { quantity: region(o.Quantity) ?? undefined, unitPrice: region(o.UnitPrice) ?? undefined, amount: region(o.Amount) ?? undefined, itemCode: region(o.ProductCode) ?? undefined } };
     if (line.confidence !== null) confs.push(line.confidence);
     return line;
   });

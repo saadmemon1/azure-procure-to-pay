@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import type { DbContext } from '@/lib/db';
 import { errorCode } from '@/lib/repo/sourcing';
 import { recordDispatch, recordGrn } from '@/lib/repo/fulfilment';
-import { submitInvoice, decideInvoice, requestBankChange, applyBankChange } from '@/lib/repo/invoice';
+import { submitInvoice, decideInvoice, requestBankChange, applyBankChange, getInvoiceFile, getReviewDocs, listMatchFindings } from '@/lib/repo/invoice';
+import { getBlob } from '@/lib/blob';
 import { setEventSink } from '@/lib/events';
 import { devExec } from './dev';
 
@@ -94,6 +95,19 @@ describe.skipIf(!process.env.INTEGRATION)('invoices: intake, match, decisions, b
     expect(row).toMatchObject({ status: 'held', source: 'pdf', expected_payable: 6372, invoiced: 8873.6 });
     expect(row.blob_uri).toMatch(/\/invoices\/[0-9a-f]{64}\.pdf$/);
     expect(JSON.parse(row.extracted_json).poNumber).toBe('PO-2026-0155');
+  });
+
+  it('01 file and findings: own vendor and Finance only (RLS); review docs carry cell regions', async () => {
+    const [imran, nadia, ayesha] = [ctxs['Imran Qureshi'], ctxs['Nadia Iqbal'], ctxs['Ayesha Kamal']];
+    expect(await getInvoiceFile(nadia, ids['01'])).toBeNull();
+    expect(await getInvoiceFile(ayesha, ids['01'])).toMatchObject({ source: 'pdf', invoice_number: 'INV-KPP-8831' });
+    const f = await getInvoiceFile(imran, ids['01']);
+    expect(Buffer.from(await (await getBlob(f!.blob_uri)).arrayBuffer()).subarray(0, 4).toString()).toBe('%PDF');
+    expect((await listMatchFindings(imran)).filter((d) => d.invoice_id === ids['01']).map((d) => d.check)).toContain('qty_over_accepted');
+    expect((await listMatchFindings(nadia)).some((d) => d.invoice_id === ids['01'])).toBe(false);
+    const docs = await getReviewDocs(ayesha, ids['01']);
+    expect(docs?.extracted?.lines[0].cellRegions?.quantity?.page).toBe(1);
+    expect(docs?.poLines[0]).toMatchObject({ item_code: 'NB-MUG-350W', unit_price: 450 });
   });
 
   it('02 XLSX uploaded by Finance on the vendor\'s behalf: auto_approved', async () => {

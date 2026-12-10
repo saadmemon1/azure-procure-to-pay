@@ -202,6 +202,46 @@ export async function getInvoice(ctx: DbContext, invoiceId: number) {
   return head ? { head, lines, match, findings, approvals } : null;
 }
 
+// Match review (Finance): the stored extraction (with DI regions) plus the PO and its GRNs as database rows.
+export async function getReviewDocs(ctx: DbContext, invoiceId: number) {
+  const r = await withRole(ctx, `
+    DECLARE @po INT = (SELECT po_id FROM app.invoices WHERE invoice_id = @id);
+    SELECT extracted_json FROM app.invoices WHERE invoice_id = @id;
+    SELECT po.po_number, v.name AS vendor_name, po.delivery_deadline, po.payment_terms
+    FROM app.purchase_orders po JOIN app.vendors v ON v.vendor_id = po.vendor_id WHERE po.po_id = @po;
+    SELECT pl.item_code, it.description, pl.quantity, pl.unit_price
+    FROM app.po_lines pl JOIN app.items it ON it.item_code = pl.item_code WHERE pl.po_id = @po ORDER BY pl.po_line_id;
+    SELECT g.grn_id, g.grn_number, g.received_on, pl.item_code, it.description, pl.quantity AS ordered, gl.qty_received, gl.qty_accepted, gl.qty_rejected
+    FROM app.grns g JOIN app.grn_lines gl ON gl.grn_id = g.grn_id JOIN app.po_lines pl ON pl.po_line_id = gl.po_line_id
+    JOIN app.items it ON it.item_code = pl.item_code
+    WHERE g.po_id = @po ORDER BY g.grn_id, pl.po_line_id;`, { id: invoiceId });
+  const [[inv], [po], poLines, grnLines] = r.recordsets as unknown as [
+    { extracted_json: string | null }[], { po_number: string; vendor_name: string; delivery_deadline: Date; payment_terms: string }[],
+    { item_code: string; description: string; quantity: number; unit_price: number }[],
+    { grn_id: number; grn_number: string; received_on: Date; item_code: string; description: string; ordered: number; qty_received: number; qty_accepted: number; qty_rejected: number }[],
+  ];
+  if (!inv) return null;
+  return { extracted: inv.extracted_json ? (JSON.parse(inv.extracted_json) as ExtractedInvoice) : null, po: po ?? null, poLines, grnLines };
+}
+
+// The uploaded file. RLS decides: a vendor finds only its own invoices' files, Finance finds all.
+export async function getInvoiceFile(ctx: DbContext, invoiceId: number) {
+  return (await withRole<{ blob_uri: string; source: 'pdf' | 'xlsx'; invoice_number: string | null }>(ctx, `
+    SELECT TOP 1 f.blob_uri, i.source, i.invoice_number
+    FROM app.invoices i JOIN app.invoice_files f ON f.invoice_id = i.invoice_id
+    WHERE i.invoice_id = @id ORDER BY f.file_id`, { id: invoiceId })).recordset[0] ?? null;
+}
+
+// Latest match's findings per invoice, for the vendor's reasons (RLS: own invoices only). Deliberately no message
+// column and no approvals: Finance's wording and decision reasons never reach a vendor.
+export async function listMatchFindings(ctx: DbContext) {
+  return (await withRole<{ invoice_id: number } & Pick<Finding, 'check' | 'severity' | 'itemCode' | 'expected' | 'actual'>>(ctx, `
+    SELECT m.invoice_id, d.check_type AS [check], d.severity, d.item_code AS itemCode, d.expected, d.actual
+    FROM app.match_results m JOIN app.discrepancies d ON d.match_id = m.match_id
+    WHERE m.match_id IN (SELECT MAX(match_id) FROM app.match_results GROUP BY invoice_id)
+    ORDER BY d.discrepancy_id`)).recordset;
+}
+
 // ---------- Vendor bank details ----------
 // Vendors never edit bank details: they file a request, a Finance user applies it (spec 5.4).
 export async function requestBankChange(ctx: DbContext, iban: string, bankName: string) {

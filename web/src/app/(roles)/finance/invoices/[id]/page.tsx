@@ -6,7 +6,6 @@ import { errorMessage } from '@/lib/repo/sourcing';
 import { formatPkt } from '@/lib/time';
 import { act } from '../../../act';
 
-// ponytail: plain result page; Task 17 adds the side-by-side review with OCR highlights.
 const money = (n: number | null) => (n == null ? '-' : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const pct = (n: number | null) => (n == null ? '-' : `${Math.round(n * 100)}%`);
 const SEVERITY: Record<string, string> = {
@@ -39,6 +38,10 @@ export default async function InvoicePage({ params, searchParams }: {
         <Link href="/finance" className="link text-sm">Back to the queue</Link>
         <h1 className="h1 font-mono">{h.invoice_number ?? `Invoice #${h.invoice_id} (number unread)`}</h1>
         <p className="muted">{h.vendor_name} · {h.source.toUpperCase()} uploaded {formatPkt(h.uploaded_at)} by {h.uploaded_by_name} · status <strong>{h.status.replace('_', ' ')}</strong></p>
+        <p className="flex gap-4 text-sm">
+          <Link href={`/finance/invoices/${h.invoice_id}/review`} className="link">Match review (side by side)</Link>
+          {h.blob_uri && <a href={`/api/invoices/${h.invoice_id}/file`} download className="link">Download original</a>}
+        </p>
       </div>
       {error && <p className="error">{error}</p>}
 

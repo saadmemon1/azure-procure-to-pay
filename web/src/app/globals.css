@@ -41,4 +41,20 @@ body {
   .tbl { @apply w-full text-left text-sm; }
   .tbl th { @apply border-b border-zinc-300 py-1 pr-3 font-medium dark:border-zinc-700; }
   .tbl td { @apply border-b border-zinc-100 py-1.5 pr-3 align-top dark:border-zinc-900; }
+
+  /* Amount colours: the same meaning everywhere (billed, payable, overbilled). */
+  .amt-billed { @apply text-sky-700 dark:text-sky-300; }
+  .amt-payable { @apply text-emerald-700 dark:text-emerald-300; }
+  .amt-over { @apply text-red-700 dark:text-red-300; }
+  /* Status / outcome chips: chip + chip-<status or outcome>; unknown values stay grey. */
+  .chip { @apply inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300; }
+  .chip-auto_approved, .chip-auto_approve, .chip-approved { @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200; }
+  .chip-held, .chip-hold { @apply bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200; }
+  .chip-blocked, .chip-block, .chip-rejected { @apply bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200; }
+  .chip-human_review { @apply bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200; }
+  /* Finding severity text */
+  .sev-critical { @apply text-red-700 dark:text-red-300; }
+  .sev-major { @apply text-amber-700 dark:text-amber-300; }
+  .sev-minor { @apply text-slate-500 dark:text-slate-400; }
+  .sev-review { @apply text-violet-700 dark:text-violet-300; }
 }

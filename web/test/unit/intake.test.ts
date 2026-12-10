@@ -31,5 +31,6 @@ describe('intake', () => {
     expect(r.iban).toMatch(/^PK36 ?MEZN/);
     expect(r.minConfidence).not.toBeNull();
     expect(r.lines.every((l) => l.region)).toBe(true);
+    expect(r.lines[0].cellRegions).toMatchObject({ quantity: { page: 1 }, unitPrice: { page: 1 }, amount: { page: 1 }, itemCode: { page: 1 } });
   });
 });
