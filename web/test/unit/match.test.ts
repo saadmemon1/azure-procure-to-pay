@@ -11,7 +11,7 @@ const inv = (qty: number, price: number, o: Partial<ExtractedInvoice> = {}): Ext
 const base = (o: Partial<MatchInput> = {}): MatchInput => ({
   invoice: inv(16, 450), vendorId: 1,
   po: { poNumber: 'PO-2026-0155', vendorId: 1, lines: [{ itemCode: 'NB-MUG-350W', quantity: 16, unitPrice: 450 }] },
-  acceptedQty: { 'NB-MUG-350W': 16 }, previouslyInvoicedQty: {}, dcQty: { 'NB-MUG-350W': 16 },
+  acceptedQty: { 'NB-MUG-350W': 16 }, receivedQty: { 'NB-MUG-350W': 16 }, previouslyInvoicedQty: {}, dcQty: { 'NB-MUG-350W': 16 },
   vendorBank: { ibanMatches: true, validFrom: new Date('2026-01-01') }, awardedUnitPrice: { 'NB-MUG-350W': 450 },
   existingInvoiceNumbers: [], settings: { priceTolerancePct: 2, qtyOverbillTolerance: 0, bankChangeWindowDays: 7, minOcrConfidence: 0.8, salesTaxPct: 18 },
   now: new Date('2026-07-24'), ...o,
@@ -67,16 +67,29 @@ describe('matchInvoice', () => {
     const r = matchInvoice(base({ invoice: inv(4, 450), previouslyInvoicedQty: { 'NB-MUG-350W': 12 } }));
     expect([r.outcome, r.expectedPayable]).toEqual(['auto_approve', 2124]);
   });
-  it('dc and grn disagree is minor', () => {
+  it('short delivery against the DC is minor (GRN is authoritative)', () => {
     const r = matchInvoice(base({ dcQty: { 'NB-MUG-350W': 18 } }));
     expect([r.outcome, checks(r)]).toEqual(['auto_approve', ['dc_grn_mismatch']]);
+    expect(r.findings[0]).toMatchObject({ severity: 'minor', expected: '18', actual: '16' });
+  });
+  it('GRN accepting more than the vendor dispatched is major', () => {
+    const r = matchInvoice(base({ dcQty: { 'NB-MUG-350W': 12 } }));
+    expect([r.outcome, checks(r)]).toEqual(['hold', ['dc_grn_mismatch']]);
+    expect(r.findings[0]).toMatchObject({ severity: 'major', expected: '12', actual: '16' });
+  });
+  it('no DC filed for the item skips the DC check', () => {
+    expect(matchInvoice(base({ dcQty: {} })).findings).toEqual([]);
+  });
+  it('missing invoice number routes to human review', () => {
+    const r = matchInvoice(base({ invoice: inv(16, 450, { invoiceNumber: null }) }));
+    expect([r.outcome, checks(r)]).toEqual(['human_review', ['unreadable']]);
   });
   it('po price differs from awarded quote is major', () => {
     const r = matchInvoice(base({ awardedUnitPrice: { 'NB-MUG-350W': 440 } }));
     expect([r.outcome, checks(r)]).toEqual(['hold', ['po_quote_mismatch']]);
   });
   it('re-billing already invoiced qty is major', () => {
-    const r = matchInvoice(base({ invoice: inv(12, 450), acceptedQty: { 'NB-MUG-350W': 12 }, dcQty: { 'NB-MUG-350W': 12 }, previouslyInvoicedQty: { 'NB-MUG-350W': 12 } }));
+    const r = matchInvoice(base({ invoice: inv(12, 450), acceptedQty: { 'NB-MUG-350W': 12 }, receivedQty: { 'NB-MUG-350W': 12 }, dcQty: { 'NB-MUG-350W': 12 }, previouslyInvoicedQty: { 'NB-MUG-350W': 12 } }));
     expect([r.outcome, checks(r), r.expectedPayable]).toEqual(['hold', ['qty_over_accepted'], 0]);
   });
   it('arithmetic off by more than 1 PKR is major', () => {

@@ -5,7 +5,11 @@ const SCREENS: Partial<Record<string, { href: string; label: string }[]>> = {
   requester: [{ href: '/requester', label: 'Purchase requisitions' }],
   procurement: [{ href: '/procurement', label: 'Requisitions and RFQs' }],
   warehouse: [{ href: '/warehouse', label: 'Goods receiving (GRN)' }],
-  vendor: [{ href: '/vendor', label: 'RFQ inbox' }, { href: '/vendor/deliveries', label: 'Deliveries (delivery challans)' }],
+  finance: [{ href: '/finance', label: 'Accounts payable (invoice queue)' }, { href: '/finance/bank-changes', label: 'Bank change requests' }],
+  vendor: [
+    { href: '/vendor', label: 'RFQ inbox' }, { href: '/vendor/deliveries', label: 'Deliveries (delivery challans)' },
+    { href: '/vendor/invoices', label: 'Invoices and bank details' },
+  ],
 };
 
 export default async function Home() {
@@ -23,7 +27,6 @@ export default async function Home() {
     <main className="page">
       <h1 className="h1">Welcome, {me.displayName}</h1>
       <p className="muted">Role: {me.role}</p>
-      {/* ponytail: finance screens arrive with Tasks 16-17 */}
       {links ? (
         <ul className="list-disc pl-6">
           {links.map((l) => <li key={l.href}><Link href={l.href} className="link">{l.label}</Link></li>)}

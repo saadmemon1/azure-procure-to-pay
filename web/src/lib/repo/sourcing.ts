@@ -6,7 +6,7 @@ import { pktToUtc } from '@/lib/time';
 import { trackSecurityEvent } from '@/lib/events';
 
 const ME = "CAST(SESSION_CONTEXT(N'user_id') AS INT)";
-const errNo = (e: unknown): number | undefined =>
+export const errNo = (e: unknown): number | undefined =>
   (e as { number?: number })?.number ?? (e as { originalError?: { info?: { number?: number } } })?.originalError?.info?.number;
 
 // Friendly text for errors the screens can hit. Screens get the CODE (in ?error=), never free text,
@@ -30,6 +30,13 @@ const MESSAGES = {
   over_receipt: 'Refused: that would accept more than was ordered on a PO line.',
   dc_po: 'That delivery challan is not for this purchase order.',
   over_dispatch: 'Refused: that is more than is still outstanding on the PO line.',
+  file_type: 'Upload the invoice as a PDF or an XLSX (the published template).',
+  vendor: 'Pick the vendor this invoice is from.',
+  reason: 'An override needs a written reason (at least 10 characters).',
+  override_needed: 'A held or blocked invoice can only be approved by an override with a written reason.',
+  paid_twice: 'Refused by the database: an invoice with this number is already approved for this vendor. It cannot be paid twice.',
+  iban: 'Enter a valid IBAN (e.g. PK36 MEZN 0001 2300 4471 8890) and the bank name.',
+  no_request: 'That bank change request is not pending any more.',
   generic: 'Something went wrong. Please try again.',
 };
 export type ErrorCode = keyof typeof MESSAGES;
@@ -45,6 +52,10 @@ export function errorCode(e: unknown): ErrorCode {
     case 50008: return 'dc_po';
     case 50009: return 'grn_sum';
     case 50011: return 'over_dispatch';
+    case 50005: return 'no_request';
+    case 50006: return 'reason';
+    case 50012: return 'override_needed';
+    case 229: return 'role'; // permission denied: the role has no grant for that
     case 50010: return 'role';
     case 33504: return 'not_yours'; // RLS block predicate
     case 2627: case 2601: return 'duplicate';
@@ -167,9 +178,10 @@ export async function openBids(ctx: DbContext, rfqId: number) {
   try {
     await withRole(ctx, 'EXEC app.usp_open_bids @rfq_id = @r', { r: rfqId });
   } catch (e) {
-    if (errNo(e) === 50002) trackSecurityEvent('bid_open_early_attempt', { rfqId, userId: ctx.userId });
+    if (errNo(e) === 50002) await trackSecurityEvent('bid_open_early_attempt', { rfqId, userId: ctx.userId });
     throw e;
   }
+  await trackSecurityEvent('bids_opened', { rfqId, userId: ctx.userId });
 }
 
 // ---------- Quotations ----------
