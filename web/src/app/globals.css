@@ -46,10 +46,10 @@ body {
   .amt-billed { @apply text-sky-700 dark:text-sky-300; }
   .amt-payable { @apply text-emerald-700 dark:text-emerald-300; }
   .amt-over { @apply text-red-700 dark:text-red-300; }
-  /* Status / outcome chips: chip + chip-<status or outcome>; unknown values stay grey. */
+  /* Status / outcome chips: chip + chip-<status or outcome>; unknown values (submitted, open, closed) stay grey. */
   .chip { @apply inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300; }
-  .chip-auto_approved, .chip-auto_approve, .chip-approved { @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200; }
-  .chip-held, .chip-hold { @apply bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200; }
+  .chip-auto_approved, .chip-auto_approve, .chip-approved, .chip-received, .chip-applied { @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200; }
+  .chip-held, .chip-hold, .chip-partially_received, .chip-pending { @apply bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200; }
   .chip-blocked, .chip-block, .chip-rejected { @apply bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200; }
   .chip-human_review { @apply bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200; }
   /* Finding severity text */

@@ -33,7 +33,7 @@ export default async function BankChangesPage({ searchParams }: { searchParams: 
               <td>{r.vendor_name}</td><td>{formatPkt(r.requested_at)}</td>
               <td className="font-mono">{r.status === 'pending' ? r.current_iban ?? '-' : ''}</td>
               <td className="font-mono">{r.new_iban}</td><td>{r.new_bank_name}</td>
-              <td>{r.status === 'applied' ? `applied ${formatPkt(r.applied_at!)} by ${r.applied_by_name}` : r.status}</td>
+              <td>{r.status === 'applied' ? <><span className="chip chip-applied">applied</span> {formatPkt(r.applied_at!)} by {r.applied_by_name}</> : <span className={`chip chip-${r.status}`}>{r.status}</span>}</td>
               <td>
                 {r.status === 'pending' && (
                   <form action={apply}>

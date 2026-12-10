@@ -31,7 +31,7 @@ export default async function ProcurementPage({ searchParams }: { searchParams: 
             {prs.map((p) => (
               <tr key={p.pr_id}>
                 <td className="font-mono">{p.pr_number}</td><td>{p.requester}</td><td>{p.lines}</td>
-                <td>{p.required_by.toISOString().slice(0, 10)}</td><td>{p.status}</td>
+                <td>{p.required_by.toISOString().slice(0, 10)}</td><td><span className={`chip chip-${p.status}`}>{p.status}</span></td>
                 <td>
                   {p.status === 'submitted' && (
                     <form action={decide} className="flex gap-2">

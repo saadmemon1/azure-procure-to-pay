@@ -1,10 +1,9 @@
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
 import { awardRfq, errorMessage, getPo, getRfq, openBids, rankRfq } from '@/lib/repo/sourcing';
+import { pkr } from '@/lib/money';
 import { formatPkt } from '@/lib/time';
 import { act } from '../../../act';
-
-const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 async function open(form: FormData) {
   'use server';
@@ -66,12 +65,12 @@ export default async function RfqPage({ params, searchParams }: {
           <h2 className="h2">Ranking</h2>
           <p className="muted">Bids opened {formatPkt(rfq.opened_at!)} by {rfq.opened_by_name}.</p>
           <table className="tbl">
-            <thead><tr><th>#</th><th>Vendor</th><th>Quote</th><th>Goods</th><th>Freight</th><th>Landed (PKR)</th><th>Lead</th><th>Fulfil</th><th>Terms</th><th>Perks</th></tr></thead>
+            <thead><tr><th>#</th><th>Vendor</th><th>Quote</th><th>Goods</th><th>Freight</th><th>Landed</th><th>Lead</th><th>Fulfil</th><th>Terms</th><th>Perks</th></tr></thead>
             <tbody>
               {ranking.ranked.map((q) => (
                 <tr key={q.quotationId} className={q.quotationId === ranking.winner?.quotationId ? 'font-semibold' : ''}>
                   <td>{q.rank}</td><td>{q.vendorName}</td><td className="font-mono">{q.quotationRef}</td>
-                  <td>{money(q.landedCost - q.freightCharge)}</td><td>{money(q.freightCharge)}</td><td>{money(q.landedCost)}</td>
+                  <td>{pkr(q.landedCost - q.freightCharge)}</td><td>{pkr(q.freightCharge)}</td><td>{pkr(q.landedCost)}</td>
                   <td>{q.leadTimeDays} d</td><td>{q.fulfilmentDays} d</td><td>{q.paymentTerms}</td><td>{q.perks}</td>
                 </tr>
               ))}
@@ -103,18 +102,18 @@ export default async function RfqPage({ params, searchParams }: {
       {po && (
         <section className="card flex flex-col gap-2">
           <h2 className="h2">Purchase order <span className="font-mono">{po.poNumber}</span></h2>
-          <p className="text-sm">Vendor: <strong>{po.vendorName}</strong> · Deliver by {po.deliveryDeadline.toISOString().slice(0, 10)} · {po.paymentTerms} · Status: {po.status}</p>
+          <p className="text-sm">Vendor: <strong>{po.vendorName}</strong> · Deliver by {po.deliveryDeadline.toISOString().slice(0, 10)} · {po.paymentTerms} · Status: <span className={`chip chip-${po.status}`}>{po.status.replace('_', ' ')}</span></p>
           {awarded?.perks_judgement && <p className="muted">Perks judgement: {awarded.perks_judgement}</p>}
           <table className="tbl">
-            <thead><tr><th>Item</th><th>Description</th><th>Qty</th><th>Unit price</th><th>Amount (PKR)</th></tr></thead>
+            <thead><tr><th>Item</th><th>Description</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead>
             <tbody>
               {po.lines.map((l) => (
                 <tr key={l.itemCode}>
                   <td className="font-mono">{l.itemCode}</td><td>{l.description}</td><td>{l.quantity}</td>
-                  <td>{money(l.unitPrice)}</td><td>{money(l.quantity * l.unitPrice)}</td>
+                  <td>{pkr(l.unitPrice)}</td><td>{pkr(l.quantity * l.unitPrice)}</td>
                 </tr>
               ))}
-              <tr><td colSpan={4} className="text-right font-medium">Total (excl. sales tax)</td><td className="font-semibold">{money(po.total)}</td></tr>
+              <tr><td colSpan={4} className="text-right font-medium">Total (excl. sales tax)</td><td className="font-semibold">{pkr(po.total)}</td></tr>
             </tbody>
           </table>
         </section>

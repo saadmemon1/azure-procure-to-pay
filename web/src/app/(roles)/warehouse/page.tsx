@@ -28,7 +28,7 @@ export default async function WarehousePage({ searchParams }: { searchParams: Pr
       {error && <p className="error">{error}</p>}
       {pos.map((po) => (
         <form key={po.poId} action={receive} className="card flex flex-col gap-3">
-          <h2 className="h2"><span className="font-mono">{po.poNumber}</span> <span className="muted">{po.vendorName}, {po.status.replace('_', ' ')}</span></h2>
+          <h2 className="h2"><span className="font-mono">{po.poNumber}</span> <span className="muted">{po.vendorName}</span> <span className={`chip chip-${po.status}`}>{po.status.replace('_', ' ')}</span></h2>
           <input type="hidden" name="po" value={po.poId} />
           <table className="tbl">
             <thead><tr><th>Item</th><th>Ordered</th><th>Received</th><th>Accepted</th><th>Open</th><th>Received now</th><th>Accepted</th><th>Rejected</th></tr></thead>

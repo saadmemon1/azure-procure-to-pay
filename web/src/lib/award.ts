@@ -1,8 +1,9 @@
+import { pkr } from '@/lib/money';
+
 export type QuoteForRanking = { quotationId: number; vendorName: string; lines: { itemCode: string; quantity: number; unitPrice: number }[]; freightCharge: number; leadTimeDays: number; fulfilmentDays: number; perksScore: number | null };
 export type RankedQuote = QuoteForRanking & { landedCost: number; rank: number };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const pkr = (n: number) => 'PKR ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function rankQuotations<T extends QuoteForRanking>(quotes: T[]) {
   const ranked: (T & { landedCost: number; rank: number })[] = quotes

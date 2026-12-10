@@ -63,7 +63,7 @@ export default async function RequesterPage({ searchParams }: { searchParams: Pr
               <tr key={p.pr_id}>
                 <td className="font-mono">{p.pr_number}</td><td>{p.lines}</td>
                 <td>{p.required_by.toISOString().slice(0, 10)}</td><td>{p.requester}</td>
-                <td>{formatPkt(p.created_at)}</td><td>{p.status}</td>
+                <td>{formatPkt(p.created_at)}</td><td><span className={`chip chip-${p.status}`}>{p.status}</span></td>
               </tr>
             ))}
             {!prs.length && <tr><td colSpan={6} className="muted">None yet.</td></tr>}

@@ -76,7 +76,7 @@ export default async function VendorInvoicesPage({ searchParams }: { searchParam
             <tbody>
               {requests.map((r) => (
                 <tr key={r.request_id}>
-                  <td>{formatPkt(r.requested_at)}</td><td className="font-mono">{r.new_iban}</td><td>{r.new_bank_name}</td><td>{r.status}</td>
+                  <td>{formatPkt(r.requested_at)}</td><td className="font-mono">{r.new_iban}</td><td>{r.new_bank_name}</td><td><span className={`chip chip-${r.status}`}>{r.status}</span></td>
                 </tr>
               ))}
             </tbody>

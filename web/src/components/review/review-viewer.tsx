@@ -7,7 +7,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { ExtractedLine } from '@/lib/intake/types';
 import type { Finding } from '@/lib/match';
 import { pkr } from '@/lib/money';
-import { CELL, MONEY_CHECKS, type Highlight } from '@/lib/review';
+import { CELL, showFindingValue, type Highlight } from '@/lib/review';
 
 const HOT = 'bg-red-100 font-semibold text-red-800 dark:bg-red-950 dark:text-red-200';
 
@@ -91,7 +91,6 @@ export function ReviewViewer({ fileUrl, findings, highlights, lines, children }:
   const selectRow = (i: number) => { setActive(i); scrollToFinding(i); };
   const selectHighlight = (i: number) => { setActive(i); rows.current[i]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 
-  const show = (f: Finding, v: string) => (MONEY_CHECKS.includes(f.check) && v !== '' && !Number.isNaN(Number(v)) ? pkr(Number(v)) : v);
   // XLSX: the finding index that flags this line's cell, if any
   const flagged = (l: ExtractedLine, col: string) => findings.findIndex((f) => CELL[f.check] === col && (f.itemCode ?? null) === l.itemCode);
   const xlsxCell = (l: ExtractedLine, col: string, v: ReactNode) => {
@@ -111,7 +110,7 @@ export function ReviewViewer({ fileUrl, findings, highlights, lines, children }:
                 <tr key={i} ref={(el) => { rows.current[i] = el; }} onClick={() => selectRow(i)}
                   className={`cursor-pointer ${i === active ? 'bg-yellow-50 dark:bg-yellow-950' : 'hover:bg-zinc-50 dark:hover:bg-zinc-900'}`}>
                   <td className={`font-medium sev-${f.severity}`}>{f.severity}</td><td className="font-mono">{f.check}</td>
-                  <td className="font-mono">{f.itemCode ?? ''}</td><td>{show(f, f.expected)}</td><td>{show(f, f.actual)}</td>
+                  <td className="font-mono">{f.itemCode ?? ''}</td><td>{showFindingValue(f.check, f.expected)}</td><td>{showFindingValue(f.check, f.actual)}</td>
                   <td>{f.message}{highlights.some((h) => h.findingIndex === i) && <span className="muted"> (on invoice)</span>}</td>
                 </tr>
               ))}

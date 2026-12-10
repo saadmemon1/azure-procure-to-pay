@@ -11,6 +11,8 @@ export const toFinding = (d: { check_type: string; severity: string; item_code: 
 const SEVERITY_RANK: Finding['severity'][] = ['critical', 'review', 'major', 'minor'];
 // money-valued expected/actual (shown as PKR); the rest are quantities, codes or dates
 export const MONEY_CHECKS: CheckType[] = ['price_above_po', 'price_within_tolerance', 'arithmetic', 'tax', 'po_quote_mismatch'];
+export const showFindingValue = (check: string, v: string | null) =>
+  (MONEY_CHECKS.includes(check as CheckType) && v && !Number.isNaN(Number(v)) ? pkr(Number(v)) : v ?? '');
 export const bySeverity = (fs: Finding[]) => [...fs].sort((a, b) => SEVERITY_RANK.indexOf(a.severity) - SEVERITY_RANK.indexOf(b.severity));
 
 // Which invoice cell / field each check points at.

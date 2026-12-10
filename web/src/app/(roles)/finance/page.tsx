@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { requireRole } from '@/lib/auth';
 import { listInvoices, submitInvoice, type InvoiceRow } from '@/lib/repo/invoice';
 import { bad, errorMessage, listVendors } from '@/lib/repo/sourcing';
+import { pkr } from '@/lib/money';
 import { formatPkt } from '@/lib/time';
 import { act } from '../act';
 
-const money = (n: number | null) => (n == null ? '-' : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const QUEUE = ['held', 'blocked', 'human_review'];
 
 // Finance scans and uploads on a vendor's behalf, then lands on the match result.
@@ -29,8 +29,8 @@ function Table({ rows }: { rows: InvoiceRow[] }) {
         {rows.map((i) => (
           <tr key={i.invoice_id}>
             <td><Link href={`/finance/invoices/${i.invoice_id}`} className="link font-mono">{i.invoice_number ?? `#${i.invoice_id} (unread)`}</Link></td>
-            <td>{i.vendor_name}</td><td className="font-mono">{i.po_number ?? '-'}</td><td>{money(i.total)}</td>
-            <td>{money(i.expected_payable)}</td><td>{formatPkt(i.uploaded_at)}</td><td>{i.status.replace('_', ' ')}</td>
+            <td>{i.vendor_name}</td><td className="font-mono">{i.po_number ?? '-'}</td><td className="amt-billed">{pkr(i.total)}</td>
+            <td className="amt-payable">{pkr(i.expected_payable)}</td><td>{formatPkt(i.uploaded_at)}</td><td><span className={`chip chip-${i.status}`}>{i.status.replace('_', ' ')}</span></td>
           </tr>
         ))}
       </tbody>
