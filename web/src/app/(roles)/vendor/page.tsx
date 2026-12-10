@@ -13,6 +13,7 @@ export default async function VendorPage({ searchParams }: { searchParams: Promi
   return (
     <main className="page">
       <h1 className="h1">RFQ inbox</h1>
+      <p><Link href="/vendor/deliveries" className="link">Deliveries: record a delivery challan</Link></p>
       {error && <p className="error">{error}</p>}
       <table className="tbl">
         <thead><tr><th>RFQ</th><th>Items</th><th>Closes</th><th>Your quotation</th><th></th></tr></thead>

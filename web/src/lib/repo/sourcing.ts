@@ -23,6 +23,12 @@ const MESSAGES = {
   quote_fields: 'Fill in every field: prices, freight and days must be numbers of zero or more.',
   no_quotes: 'No quotations to award: bids are still sealed, or none were received.',
   tie: 'Tied on cost and lead time: pick one of the tied vendors and record your perks judgement.',
+  not_yours: 'Refused: that purchase order belongs to another vendor.',
+  dc_lines: 'Enter the challan number, the delivery date and at least one quantity above zero.',
+  grn_lines: 'Enter at least one received quantity above zero; quantities cannot be negative.',
+  grn_sum: 'On every line, accepted + rejected must equal received.',
+  over_receipt: 'Refused: that would receive more than was ordered on a PO line.',
+  dc_po: 'That delivery challan is not for this purchase order.',
   generic: 'Something went wrong. Please try again.',
 };
 export type ErrorCode = keyof typeof MESSAGES;
@@ -34,14 +40,18 @@ export function errorCode(e: unknown): ErrorCode {
     case 50001: return 'closed';
     case 50002: return 'sealed';
     case 50004: return 'not_approved';
+    case 50007: return 'over_receipt';
+    case 50008: return 'dc_po';
+    case 50009: return 'grn_sum';
     case 50010: return 'role';
+    case 33504: return 'not_yours'; // RLS block predicate
     case 2627: case 2601: return 'duplicate';
   }
   if (e instanceof Error && e.name === 'InputError') return e.message as ErrorCode;
   console.error(e);
   return 'generic';
 }
-const bad = (code: ErrorCode) => Object.assign(new Error(code), { name: 'InputError' });
+export const bad = (code: ErrorCode) => Object.assign(new Error(code), { name: 'InputError' });
 
 // ---------- PR ----------
 export type PrInput = {

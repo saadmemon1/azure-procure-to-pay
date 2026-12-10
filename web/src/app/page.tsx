@@ -4,7 +4,8 @@ import { getCurrentUser } from '@/lib/auth';
 const SCREENS: Partial<Record<string, { href: string; label: string }[]>> = {
   requester: [{ href: '/requester', label: 'Purchase requisitions' }],
   procurement: [{ href: '/procurement', label: 'Requisitions and RFQs' }],
-  vendor: [{ href: '/vendor', label: 'RFQ inbox' }],
+  warehouse: [{ href: '/warehouse', label: 'Goods receiving (GRN)' }],
+  vendor: [{ href: '/vendor', label: 'RFQ inbox' }, { href: '/vendor/deliveries', label: 'Deliveries (delivery challans)' }],
 };
 
 export default async function Home() {
@@ -22,7 +23,7 @@ export default async function Home() {
     <main className="page">
       <h1 className="h1">Welcome, {me.displayName}</h1>
       <p className="muted">Role: {me.role}</p>
-      {/* ponytail: warehouse and finance screens arrive with Tasks 15-17 */}
+      {/* ponytail: finance screens arrive with Tasks 16-17 */}
       {links ? (
         <ul className="list-disc pl-6">
           {links.map((l) => <li key={l.href}><Link href={l.href} className="link">{l.label}</Link></li>)}
