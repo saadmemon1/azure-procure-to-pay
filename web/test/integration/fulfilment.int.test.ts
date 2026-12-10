@@ -36,6 +36,9 @@ describe.skipIf(!process.env.INTEGRATION)('fulfilment: DC + GRN (integration)', 
   });
 
   it('vendor records a DC for 12 of 16; another vendor is refused', async () => {
+    expect(await code(recordDispatch(ctxs['Imran Qureshi'], f.poId, {
+      dcNumber: `DC-O-${sfx}`, deliveredOn: '2026-07-20', lines: [{ poLineId: f.lineId, qty: 17 }],
+    }))).toBe('over_dispatch');
     f.dcId = await recordDispatch(ctxs['Imran Qureshi'], f.poId, {
       dcNumber: `DC-${sfx}`, deliveredOn: '2026-07-20', lines: [{ poLineId: f.lineId, qty: 12 }],
     });

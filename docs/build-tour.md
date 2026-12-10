@@ -145,4 +145,4 @@ Code: `web/src/lib/repo/fulfilment.ts`, pages `/vendor/deliveries` and `/warehou
 | Query editor: `SELECT po_number, status FROM app.purchase_orders` | Status changed inside the same transaction as the GRN |
 | `db/003_fulfilment.sql` → `ck_grn_lines_sum` | accepted + rejected = received is a database rule, not just a form check |
 
-Viva points: GRN number is drawn only after every check passes, so a typo during the demo can't burn GRN-0219. Accepted (not received) is capped at the ordered quantity, so replacements for rejected goods can still be received.
+Viva points: a DC line can't exceed what is still outstanding (ordered − accepted), error 50011. GRN number is drawn only after every check passes, so a typo during the demo can't burn GRN-0219. Accepted (not received) is capped at the ordered quantity, so replacements for rejected goods can still be received.

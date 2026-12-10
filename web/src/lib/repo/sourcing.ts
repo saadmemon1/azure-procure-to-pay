@@ -29,6 +29,7 @@ const MESSAGES = {
   grn_sum: 'On every line, accepted + rejected must equal received.',
   over_receipt: 'Refused: that would accept more than was ordered on a PO line.',
   dc_po: 'That delivery challan is not for this purchase order.',
+  over_dispatch: 'Refused: that is more than is still outstanding on the PO line.',
   generic: 'Something went wrong. Please try again.',
 };
 export type ErrorCode = keyof typeof MESSAGES;
@@ -43,6 +44,7 @@ export function errorCode(e: unknown): ErrorCode {
     case 50007: return 'over_receipt';
     case 50008: return 'dc_po';
     case 50009: return 'grn_sum';
+    case 50011: return 'over_dispatch';
     case 50010: return 'role';
     case 33504: return 'not_yours'; // RLS block predicate
     case 2627: case 2601: return 'duplicate';

@@ -55,6 +55,11 @@ export async function recordDispatch(ctx: DbContext, poId: number,
   const r = await withRole<{ dc_id: number }>(ctx, `
     SET XACT_ABORT ON;
     BEGIN TRAN;
+    -- a DC line may not exceed what is still outstanding (ordered - accepted so far); replacements for rejects still fit
+    IF EXISTS (SELECT 1 FROM OPENJSON(@lines) WITH (po_line_id INT '$.poLineId', qty DECIMAL(18,2) '$.qty') x
+               JOIN app.po_lines pl ON pl.po_line_id = x.po_line_id AND pl.po_id = @po
+               WHERE x.qty > pl.quantity - ISNULL((SELECT SUM(g.qty_accepted) FROM app.grn_lines g WHERE g.po_line_id = pl.po_line_id), 0))
+      THROW 50011, 'Dispatched quantity exceeds the outstanding PO quantity.', 1;
     DECLARE @ids TABLE (id INT);
     INSERT app.delivery_challans (dc_number, po_id, delivered_on) OUTPUT inserted.dc_id INTO @ids VALUES (@dc, @po, @on);
     INSERT app.dc_lines (dc_id, po_line_id, qty_delivered)
