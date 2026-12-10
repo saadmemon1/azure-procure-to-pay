@@ -174,3 +174,10 @@ Code: `web/src/components/review/review-viewer.tsx` (pdfjs viewer ported from my
 | Click a finding | PDF scrolls to the exact "16" / "470.00" box Document Intelligence returned; PO price 450 and GRN accepted 12 marked on the right |
 | App as Imran → `/vendor/invoices` | "What to do" column: fixable reasons only. Fraud checks (IBAN, bank change) show only "Payment details are being verified"; Finance notes never reach vendors |
 | `/api/invoices/<id>/file` as another vendor | 404: the file route asks the database (RLS) whether this user may see the invoice |
+
+### Task 17 add-on: side-by-side documents and printable PO / GRN / DC
+| Open | Point at |
+|---|---|
+| Match review → click finding 2 (price) | Right side jumps to the **PO** tab, unit price cell outlined blue: "PO price PKR 450.00; invoice PKR 470.00 (+4.44%, tolerance 2%)" |
+| Match review → click finding 1 (qty) | **GRN** tab, Accepted 12 outlined: "GRN-2026-0219 accepted 12 …; invoice bills 16" |
+| `/documents/po/PO-2026-0155` → Download PDF | Our documents are never stored as files: rendered from the database on demand in the reference template, so the PDF can't disagree with the data. A competing vendor gets 404 (RLS) |
