@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Usage: scripts/deploy-app.sh   - build the COMMITTED web app and zip-deploy it to App Service.
+# Builds from `git archive HEAD` in a temp folder, so half-finished local edits never reach the cloud.
+# Run it in Terminal.app (Next's Turbopack build needs to open a local port).
+set -euo pipefail
+export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
+RG=rg-nbp2p
+WEB=$(az webapp list -g "$RG" --query "[0].name" -o tsv)
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+echo "==> 1/4 export commit $(git -C "$ROOT" rev-parse --short HEAD) to $TMP"
+git -C "$ROOT" archive HEAD web | tar -x -C "$TMP"
+cd "$TMP/web"
+
+echo "==> 2/4 npm ci && next build (standalone output)"
+npm ci --no-audit --no-fund
+npm run build
+
+echo "==> 3/4 package: standalone server + static assets + public"
+OUT=.next/standalone
+cp -R .next/static "$OUT/.next/static"
+[ -d public ] && cp -R public "$OUT/public"
+test -f "$OUT/server.js" || { echo "server.js not at the standalone root; check outputFileTracingRoot"; exit 1; }
+(cd "$OUT" && zip -qr "$TMP/app.zip" .)
+ls -lh "$TMP/app.zip"
+
+echo "==> 4/4 zip deploy to $WEB (startup command: node server.js)"
+az webapp deploy -g "$RG" -n "$WEB" --src-path "$TMP/app.zip" --type zip
+echo "Done. Check: curl https://$(az webapp show -g "$RG" -n "$WEB" --query defaultHostName -o tsv)/api/health"

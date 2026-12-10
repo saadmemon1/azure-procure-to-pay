@@ -30,7 +30,7 @@ resource web 'Microsoft.Web/sites@2023-12-01' = {
     siteConfig: {
       linuxFxVersion: 'NODE|22-lts'
       alwaysOn: true
-      appCommandLine: 'node server.js' // Next.js standalone output
+      appCommandLine: 'HOSTNAME=0.0.0.0 node server.js' // Next.js standalone output; App Service sets HOSTNAME to the container name, so bind all interfaces
       minTlsVersion: '1.2'
       ftpsState: 'Disabled'
       appSettings: [
