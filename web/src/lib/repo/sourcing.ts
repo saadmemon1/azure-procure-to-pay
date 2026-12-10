@@ -27,7 +27,7 @@ const MESSAGES = {
   dc_lines: 'Enter the challan number, the delivery date and at least one quantity above zero.',
   grn_lines: 'Enter at least one received quantity above zero; quantities cannot be negative.',
   grn_sum: 'On every line, accepted + rejected must equal received.',
-  over_receipt: 'Refused: that would receive more than was ordered on a PO line.',
+  over_receipt: 'Refused: that would accept more than was ordered on a PO line.',
   dc_po: 'That delivery challan is not for this purchase order.',
   generic: 'Something went wrong. Please try again.',
 };

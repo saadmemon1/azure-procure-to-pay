@@ -89,8 +89,9 @@ export async function recordGrn(ctx: DbContext, poId: number,
     IF EXISTS (SELECT 1 FROM @l WHERE accepted + rejected <> received)
       THROW 50009, 'Accepted + rejected must equal received on every line.', 1;
     IF EXISTS (SELECT 1 FROM @l x JOIN app.po_lines pl ON pl.po_line_id = x.po_line_id
-               WHERE x.received + ISNULL((SELECT SUM(g.qty_received) FROM app.grn_lines g WHERE g.po_line_id = x.po_line_id), 0) > pl.quantity)
-      THROW 50007, 'Cumulative received quantity would exceed the ordered quantity.', 1;
+               -- cap ACCEPTED, not received: replacements for rejected units must still be receivable
+               WHERE x.accepted + ISNULL((SELECT SUM(g.qty_accepted) FROM app.grn_lines g WHERE g.po_line_id = x.po_line_id), 0) > pl.quantity)
+      THROW 50007, 'Cumulative accepted quantity would exceed the ordered quantity.', 1;
     DECLARE @n INT = NEXT VALUE FOR app.seq_grn;
     DECLARE @ids TABLE (id INT);
     INSERT app.grns (grn_number, po_id, dc_id, received_by, received_on)

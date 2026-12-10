@@ -133,3 +133,16 @@ Code: `web/src/lib/repo/sourcing.ts` (every DB step, each through `withRole`), `
 | Query editor: `SELECT * FROM app.awards` / `app.purchase_orders` | `awarded_by` came from `SESSION_CONTEXT`, never from the browser |
 
 Viva story: the screen already hid other vendors' invites, but the database didn't. Found in review, fixed with one RLS line (`db/020_rls.sql`) and a test, because "the UI hides it" is not security.
+
+## Task 15: Delivery and goods receipt (DC + GRN)
+
+Code: `web/src/lib/repo/fulfilment.ts`, pages `/vendor/deliveries` and `/warehouse`. Proven by `test/integration/fulfilment.int.test.ts` (5 cases).
+
+| Open | Point at |
+|---|---|
+| App as Imran → `/vendor/deliveries` | Records DC for 12 of 16. Only his own POs are listed (RLS); filing a DC on another vendor's PO is refused by the database's BLOCK predicate (error 33504) |
+| App as Tariq → `/warehouse` | GRN 12 received / 12 accepted → `GRN-2026-0219`, PO **partially received**, open balance 4 |
+| Query editor: `SELECT po_number, status FROM app.purchase_orders` | Status changed inside the same transaction as the GRN |
+| `db/003_fulfilment.sql` → `ck_grn_lines_sum` | accepted + rejected = received is a database rule, not just a form check |
+
+Viva points: GRN number is drawn only after every check passes, so a typo during the demo can't burn GRN-0219. Accepted (not received) is capped at the ordered quantity, so replacements for rejected goods can still be received.
