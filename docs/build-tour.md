@@ -117,6 +117,7 @@ Entra app registration was not available, so the app uses a **switch-user page**
 | `web/src/lib/auth.ts` | The cookie only holds a user id; role, department and vendor are always read from the database, never from the browser |
 | `nbp2p-web-…` → Environment variables | `AUTH_MODE = switcher` |
 
+
 Talking point: the switcher only chooses *who you are*. *What you can see* is still enforced inside SQL (`withRole` → `EXECUTE AS` + `SESSION_CONTEXT` → row-level security), so a tampered cookie gives no more than picking that user honestly. With a tenant that allowed it, Easy Auth would replace this page and the rest of the app wouldn't change.
 
 ## Task 14: Sourcing (PR → RFQ → sealed quotations → award → PO)
