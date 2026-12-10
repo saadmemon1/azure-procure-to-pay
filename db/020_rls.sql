@@ -50,6 +50,23 @@ WHERE p.po_id = @po_id
   AND (USER_NAME() <> 'vendor_role' OR p.vendor_id = CAST(SESSION_CONTEXT(N'vendor_id') AS INT));
 GO
 
+-- Invoice children carry invoice_id (or match_id): same rule through the invoice.
+CREATE FUNCTION sec.fn_vendor_invoice(@invoice_id INT)
+RETURNS TABLE WITH SCHEMABINDING AS RETURN
+SELECT 1 AS ok
+FROM app.invoices i
+WHERE i.invoice_id = @invoice_id
+  AND (USER_NAME() <> 'vendor_role' OR i.vendor_id = CAST(SESSION_CONTEXT(N'vendor_id') AS INT));
+GO
+
+CREATE FUNCTION sec.fn_vendor_match(@match_id INT)
+RETURNS TABLE WITH SCHEMABINDING AS RETURN
+SELECT 1 AS ok
+FROM app.match_results m JOIN app.invoices i ON i.invoice_id = m.invoice_id
+WHERE m.match_id = @match_id
+  AND (USER_NAME() <> 'vendor_role' OR i.vendor_id = CAST(SESSION_CONTEXT(N'vendor_id') AS INT));
+GO
+
 -- FILTER = what you can read. BLOCK AFTER INSERT = a vendor cannot file a DC or invoice as another vendor.
 CREATE SECURITY POLICY sec.p2p_policy
   ADD FILTER PREDICATE sec.fn_pr(department_id)            ON app.purchase_requisitions,
@@ -60,6 +77,13 @@ CREATE SECURITY POLICY sec.p2p_policy
   ADD FILTER PREDICATE sec.fn_vendor_po(po_id)             ON app.delivery_challans,
   ADD FILTER PREDICATE sec.fn_vendor_po(po_id)             ON app.grns,
   ADD FILTER PREDICATE sec.fn_vendor(vendor_id)            ON app.invoices,
+  ADD FILTER PREDICATE sec.fn_vendor_invoice(invoice_id)   ON app.invoice_lines,
+  ADD FILTER PREDICATE sec.fn_vendor_invoice(invoice_id)   ON app.invoice_files,
+  ADD FILTER PREDICATE sec.fn_vendor_invoice(invoice_id)   ON app.match_results,
+  ADD FILTER PREDICATE sec.fn_vendor_match(match_id)       ON app.discrepancies,
+  ADD FILTER PREDICATE sec.fn_vendor_invoice(invoice_id)   ON app.approvals,
+  ADD FILTER PREDICATE sec.fn_vendor(vendor_id)            ON app.vendor_bank_change_requests,
+  ADD BLOCK  PREDICATE sec.fn_vendor(vendor_id)            ON app.vendor_bank_change_requests AFTER INSERT,
   ADD BLOCK  PREDICATE sec.fn_vendor(vendor_id)            ON app.invoices AFTER INSERT,
   ADD BLOCK  PREDICATE sec.fn_vendor_po(po_id)             ON app.delivery_challans AFTER INSERT
 WITH (STATE = ON);

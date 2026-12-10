@@ -207,6 +207,17 @@ describe.skipIf(!process.env.INTEGRATION)('security (integration)', { timeout: 6
     expect(await status(f.invBlocked)).toBe('blocked');
   });
 
+  it("vendor cannot read another vendor's invoice details or bank requests", async () => {
+    await devExec(`INSERT app.match_results (invoice_id, outcome, expected_payable, invoiced, overbilled) VALUES (@i, 'hold', 0, 0, 0)`, { i: f.invHeld });
+    const sql = `SELECT (SELECT COUNT(*) FROM app.match_results WHERE invoice_id = @i) AS m,
+                        (SELECT COUNT(*) FROM app.vendor_bank_change_requests WHERE vendor_id = @v) AS b`;
+    expect((await withRole<{ m: number }>(vendor1(), sql, { i: f.invHeld, v: f.v1 })).recordset[0].m).toBe(1);
+    expect((await withRole<{ m: number; b: number }>(vendor2(), sql, { i: f.invHeld, v: f.v1 })).recordset[0]).toEqual({ m: 0, b: 0 });
+    expect(await errorNumber(withRole(vendor2(),
+      `INSERT app.vendor_bank_change_requests (vendor_id, new_iban, new_bank_name) VALUES (@v, 'PK00TEST0000000000000000', 'X')`,
+      { v: f.v1 }))).toBe(33504);
+  });
+
   it('vendor_role cannot read vendor_bank_accounts', async () => {
     expect(await errorNumber(withRole(vendor1(), 'SELECT iban FROM app.vendor_bank_accounts'))).toBe(229);
   });

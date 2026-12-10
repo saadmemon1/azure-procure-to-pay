@@ -146,3 +146,20 @@ Code: `web/src/lib/repo/fulfilment.ts`, pages `/vendor/deliveries` and `/warehou
 | `db/003_fulfilment.sql` → `ck_grn_lines_sum` | accepted + rejected = received is a database rule, not just a form check |
 
 Viva points: a DC line can't exceed what is still outstanding (ordered − accepted), error 50011. GRN number is drawn only after every check passes, so a typo during the demo can't burn GRN-0219. Accepted (not received) is capped at the ordered quantity, so replacements for rejected goods can still be received.
+
+## Task 16: Invoices, matching, Finance decisions, bank changes
+
+Code: `web/src/lib/repo/invoice.ts` (submit → Blob → read → match → one transaction), `web/src/lib/blob.ts` and `web/src/lib/events.ts` (plain REST with the managed identity / connection string, no SDKs). Proven by `test/integration/invoice.int.test.ts` (scenarios 01–05 against real Blob, Document Intelligence and SQL).
+
+| Open | Point at |
+|---|---|
+| App as Imran → `/vendor/invoices`, upload `scenarios/out/pdf/07_INV-KPP-8831.pdf` | **Held**: billed 16 vs 12 accepted, 470 vs 450; expected payable **6,372.00** vs invoiced 8,873.60 |
+| App as Ayesha → `/finance` → the invoice | Fields read by Azure with confidence; findings; release only by **override with a written reason** |
+| `nbp2pst…` → Containers → `invoices` | The original file, named by its SHA-256 fingerprint; no public access, key access disabled |
+| App as Nadia, upload `xlsx/s02_INV-ZG-2207.xlsx` | **Auto-approved** (clean three-way match, different layout/format) |
+| Nadia uploads `pdf/s03_INV-ZG-3318.pdf` | **Blocked** duplicate; override refused by the database itself (filtered unique index): "cannot be paid twice" |
+| Ayesha → `/finance/bank-changes` apply Crescent's request, then Hina uploads `xlsx/s04_INV-CCS-5120.xlsx`, then Ayesha overrides | **Blocked** (bank changed recently / IBAN mismatch) → override → events `bank_change_applied` + `block_overridden` (Sentinel rule 2, Task 20) |
+| Faisal uploads `pdf/s05_INV-AN-0457.pdf` | **Human review**: no PO, so no match ("no PO, no pay") |
+| `nbp2p-ai` → Logs: `customEvents` | The security events, with userId / vendorId |
+
+Viva points: the IBAN check runs through `usp_bank_check`, which answers only yes/no, so vendors never see bank records. A GRN that accepts more than the vendor dispatched is held (inflated-GRN collusion). Vendors can't read each other's invoice lines, findings or bank requests: enforced by RLS, not just the screens.
