@@ -163,3 +163,14 @@ Code: `web/src/lib/repo/invoice.ts` (submit → Blob → read → match → one 
 | `nbp2p-ai` → Logs: `customEvents` | The security events, with userId / vendorId |
 
 Viva points: the IBAN check runs through `usp_bank_check`, which answers only yes/no, so vendors never see bank records. A GRN that accepts more than the vendor dispatched is held (inflated-GRN collusion). Vendors can't read each other's invoice lines, findings or bank requests: enforced by RLS, not just the screens.
+
+## Task 17: Match review (side by side, with evidence)
+
+Code: `web/src/components/review/review-viewer.tsx` (pdfjs viewer ported from my ReconAI repo, LLM parts removed), `web/src/lib/review.ts` (highlights, summary sentence, vendor reasons; all computed, no AI), `web/src/app/api/invoices/[id]/file/route.ts`.
+
+| Open | Point at |
+|---|---|
+| App as Ayesha → held KPP invoice → **Match review** | KPIs in PKR (invoiced / expected payable / overbilled), summary sentence "Billed 16 units but 12 were accepted; unit price PKR 470.00 vs PO PKR 450.00 (+4.44%)" |
+| Click a finding | PDF scrolls to the exact "16" / "470.00" box Document Intelligence returned; PO price 450 and GRN accepted 12 marked on the right |
+| App as Imran → `/vendor/invoices` | "What to do" column: fixable reasons only. Fraud checks (IBAN, bank change) show only "Payment details are being verified"; Finance notes never reach vendors |
+| `/api/invoices/<id>/file` as another vendor | 404: the file route asks the database (RLS) whether this user may see the invoice |
