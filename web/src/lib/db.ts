@@ -73,6 +73,27 @@ async function getPool(): Promise<ConnectionPool> {
   return pool;
 }
 
+// After a failover the old primary lives on as a read-only copy. A pool that reconnected before the listener moved
+// keeps a healthy connection to it, so every write fails with 3906 for good. Drop the pool and reconnect through the
+// listener. Nothing can have been written to a read-only database, so running the batch once more is safe.
+async function run<T>(batch: string, fill: (req: sql.Request) => void): Promise<IResult<T>> {
+  for (let attempt = 1; ; attempt++) {
+    const p = await getPool();
+    const req = p.request();
+    fill(req);
+    try {
+      return await req.query<T>(batch);
+    } catch (e) {
+      if ((e as { number?: number }).number !== 3906) throw e;
+      if (pool === p) {
+        pool = undefined;
+        p.close().catch(() => {});
+      }
+      if (attempt > 1) throw e;
+    }
+  }
+}
+
 function addParams(req: sql.Request, params: Record<string, unknown>) {
   for (const [k, v] of Object.entries(params)) req.input(k, typeOf(v).type, v ?? null);
 }
@@ -83,15 +104,15 @@ export async function withRole<T = unknown>(
   params: Record<string, unknown> = {},
 ): Promise<IResult<T>> {
   const batch = buildRoleBatch(Object.keys(params));
-  const req = (await getPool()).request();
-  req.input('__role_user', sql.NVarChar(128), roleUser(ctx.role));
-  req.input('__user_id', sql.Int, ctx.userId);
-  req.input('__department_id', sql.Int, ctx.departmentId);
-  req.input('__vendor_id', sql.Int, ctx.vendorId);
-  req.input('__body', sql.NVarChar(sql.MAX), body);
-  req.input('__decl', sql.NVarChar(sql.MAX), sqlDecl(params));
-  addParams(req, params);
-  return req.query<T>(batch);
+  return run<T>(batch, (req) => {
+    req.input('__role_user', sql.NVarChar(128), roleUser(ctx.role));
+    req.input('__user_id', sql.Int, ctx.userId);
+    req.input('__department_id', sql.Int, ctx.departmentId);
+    req.input('__vendor_id', sql.Int, ctx.vendorId);
+    req.input('__body', sql.NVarChar(sql.MAX), body);
+    req.input('__decl', sql.NVarChar(sql.MAX), sqlDecl(params));
+    addParams(req, params);
+  });
 }
 
 // Only for /api/health and tooling: runs as the managed identity, no impersonation.
@@ -99,7 +120,5 @@ export async function withService<T = unknown>(
   body: string,
   params: Record<string, unknown> = {},
 ): Promise<IResult<T>> {
-  const req = (await getPool()).request();
-  addParams(req, params);
-  return req.query<T>(body);
+  return run<T>(body, (req) => addParams(req, params));
 }

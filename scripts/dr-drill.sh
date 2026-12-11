@@ -44,14 +44,19 @@ for _ in range(30): poll()
 if az.wait(): sys.exit('The failover command reported an error; see above.')
 
 last = max(r[0] for r in rows if r[1] and r[2] != to and r[0] < first)
+stable = next((rows[i + 1][0] for i in range(len(rows) - 2, -1, -1) if not rows[i][1]), first)  # end of the last failed poll
 acked = {r[3] for r in rows if r[1]}
-have = set(json.load(urllib.request.urlopen(URL + '?ids=1', timeout=60))['ids'])
 name = f"drill-{time.strftime('%m%d-%H%M%S')}.csv"
 with open(name, 'w', newline='') as f:
     w = csv.writer(f); w.writerow(['time', 'ok', 'server', 'heartbeatId'])
     w.writerows((time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(r[0])), *r[1:]) for r in rows)
+for _ in range(20):  # one app instance may still be recovering
+    try: have = set(json.load(urllib.request.urlopen(URL + '?ids=1', timeout=20))['ids']); break
+    except Exception: time.sleep(2)
+else: sys.exit(f'The app did not recover. Polls saved in {name}')
 print(f'''
 RTO: {first - last:.0f} s   (last good answer from the old primary -> first good answer from {to})
+Fully stable after: {f'{max(stable, first) - last:.0f} s   (no failed poll after this)' if rows[-1][1] else 'NOT STABLE, the last poll still failed'}
 RPO: {len(acked - have)} of {len(acked)} saved rows missing after the failover
 Failed polls: {sum(not r[1] for r in rows)} of {len(rows)}, of which {sum(not r[1] for r in rows if r[0] > first)} after recovery
 Saved: {name}''')
