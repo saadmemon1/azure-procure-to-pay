@@ -14,7 +14,7 @@
     }
   },
   "triggers": {
-    "Sentinel_incident": {
+    "Microsoft_Sentinel_incident": {
       "type": "ApiConnectionWebhook",
       "inputs": {
         "host": {
