@@ -210,3 +210,16 @@ Code: `scripts/dev-access.sh` (`on` / `app-only` / `off`), `devAccess = false` i
 | `nbp2p-vnet` → Connected devices; DNS zone `privatelink.database.windows.net` | Private endpoints; `nbp2p-sql-pri` = 10.20.2.7, `nbp2p-sql-sec` = 10.20.2.8 |
 
 Viva points: a firewall rule leaves a public door with a guard on it; a private endpoint removes the door. The network check runs before sign-in, so stolen credentials alone are useless from outside. Azure refuses VNet rules across regions, so the Korea secondary never had one and is private-endpoint only.
+
+## Task 20: Sentinel (SIEM)
+
+Code: `sentinel/rules/*.kql` (the three detections), `infra/modules/sentinel.bicep`. Portal by hand: Sentinel added to `nbp2p-law`; Content hub → Defender for Cloud → subscription connected.
+
+| Open | Point at |
+|---|---|
+| Sentinel → nbp2p-law → Analytics → Active rules | Early bid read (near real time), Bank change followed by block override (every 5 min), Defender for SQL alert |
+| App as Bilal → open RFQ → **Open bids** before the deadline | Refused by the database; the attempt is logged |
+| Sentinel → Incidents → Early bid read | High. Measured 11 Dec: click 18:52:08, incident 18:55:02 (**under 3 min**) |
+| App as Ayesha: apply bank change; Hina uploads `s04`; Ayesha overrides | Incident Bank change followed by block override, **High because one person did both** (segregation of duties). Measured: **about 9½ min** |
+
+Viva points: what we can't prevent, we detect. The app blocks early opening, but a database admin can go around the app, so every read is audited and alerted. The app's own identity is excluded from rule 1 because it has no rights on the bid tables. Rule 2 looks back 1 day: Sentinel only allows a 5-minute schedule below 2 days.
