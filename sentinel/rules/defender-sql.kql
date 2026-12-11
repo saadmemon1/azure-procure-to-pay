@@ -1,5 +1,6 @@
 // Rule 3 (NRT): any Microsoft Defender for SQL alert (SQL injection, unusual login, ...) becomes an incident.
 // Our own rules also write to SecurityAlert, so Sentinel's alerts are excluded to avoid a loop.
+// The portal's "Sample alerts" button uses the same types with SIMULATED_ in front.
 SecurityAlert
-| where ProductName != 'Azure Sentinel' and AlertType startswith 'SQL'
+| where ProductName != 'Azure Sentinel' and AlertType matches regex '^(SIMULATED_)?SQL'
 | project TimeGenerated, AlertName, AlertSeverity, Description, CompromisedEntity
