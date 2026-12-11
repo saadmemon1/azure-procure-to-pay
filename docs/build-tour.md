@@ -196,3 +196,17 @@ Code: `scripts/deploy-app.sh` (build the last commit, zip, upload), `web/src/app
 | App as Nadia → `/documents/po/PO-2026-0155` | 404 on the cloud app too: RLS is in the database, so it holds wherever the app runs |
 
 Viva points: only the already-built server is uploaded (17 MB), Azure builds nothing. Two B1 instances sit behind App Service's load balancer. Each health call writes a heartbeat row; Task 23 compares the last id before and after failover to measure data loss.
+
+## Task 19: Only the app can reach the data
+
+Code: `scripts/dev-access.sh` (`on` / `app-only` / `off`), `devAccess = false` in `infra/main.bicepparam`.
+
+| Open / run | Point at |
+|---|---|
+| State 1, `dev-access.sh app-only`: `nbp2p-sql-pri` → Networking | No IP rules; one VNet rule, `allow-app-int`. Laptop `sqlcmd`: "Client with IP address … is not allowed" (40615), although I am the database admin |
+| State 2, `dev-access.sh off`: same page | Public network access **Disabled**. Laptop `sqlcmd`: "Deny Public Network Access is set to Yes" (47073) |
+| `/api/health` in both states | Still `dbOk: true`: the app uses the private endpoint |
+| `nbp2pst…`, `nbp2p-kv…`, `nbp2p-docintel…` → Networking | Public access disabled on Storage, Key Vault and Document Intelligence too |
+| `nbp2p-vnet` → Connected devices; DNS zone `privatelink.database.windows.net` | Private endpoints; `nbp2p-sql-pri` = 10.20.2.7, `nbp2p-sql-sec` = 10.20.2.8 |
+
+Viva points: a firewall rule leaves a public door with a guard on it; a private endpoint removes the door. The network check runs before sign-in, so stolen credentials alone are useless from outside. Azure refuses VNet rules across regions, so the Korea secondary never had one and is private-endpoint only.
