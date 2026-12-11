@@ -4,6 +4,7 @@
 set -euo pipefail
 AGO="${1:-30}"
 RG=rg-nbp2p
+# S2, not S1: S1 sits on slow HDD storage (spec 5.6)
 COPY="p2p-restore-$(date -u +%H%M%S)"
 POINT=$(date -u -v-"${AGO}"M +%Y-%m-%dT%H:%M:%SZ)
 # restore on whichever server is primary right now (they swap in the DR drill)
@@ -12,7 +13,7 @@ S=$(az sql failover-group show -g $RG -s nbp2p-sql-pri -n nbp2p-fog --query "rep
 echo "Oldest restorable moment: $(az sql db show -g $RG -s "$S" -n p2p --query earliestRestoreDate -o tsv)"
 echo "==> restoring p2p on $S as of $POINT into $COPY"
 T0=$(date +%s)
-az sql db restore -g $RG -s "$S" -n p2p --dest-name "$COPY" --time "$POINT" --service-objective S1 -o none
+az sql db restore -g $RG -s "$S" -n p2p --dest-name "$COPY" --time "$POINT" --service-objective S2 -o none
 T1=$(date +%s)
 az sql db show -g $RG -s "$S" -n "$COPY" --query "{copy:name, status:status, tier:currentServiceObjectiveName, created:creationDate}" -o table
 echo "RESTORE TIME: $(( (T1-T0)/60 )) min $(( (T1-T0)%60 )) s"
