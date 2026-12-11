@@ -45,8 +45,9 @@ resource fw 'Microsoft.Sql/servers/firewallRules@2023-08-01-preview' = [for (s, 
   properties: { startIpAddress: devIp, endIpAddress: devIp }
 }]
 
-// primary only: Azure refuses cross-region VNet rules
-resource vnetRule 'Microsoft.Sql/servers/virtualNetworkRules@2023-08-01-preview' = {
+// primary only: Azure refuses cross-region VNet rules. Skipped when public access is off, because Azure refuses
+// firewall edits then; the rule already there stays (incremental deployment never deletes it)
+resource vnetRule 'Microsoft.Sql/servers/virtualNetworkRules@2023-08-01-preview' = if (devAccess) {
   parent: sql[0]
   name: 'allow-app-int'
   properties: {
