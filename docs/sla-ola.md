@@ -42,3 +42,7 @@ All of identity, SQL, app and private link must work at once: 99.99% × 99.99% �
 |---|---|
 | Point-in-time restore of `p2p` to 30 minutes earlier, into a new S2 database | **18 min 38 s** |
 | How far back it can go | 7 days (backups are geo-redundant) |
+
+| Scaling, S1 → S2 with the app running | Result |
+|---|---|
+| Korea copy, then Hong Kong primary | 81 s + 110 s = **191 s** |
