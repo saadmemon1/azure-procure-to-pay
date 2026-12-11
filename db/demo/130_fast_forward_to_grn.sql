@@ -1,6 +1,7 @@
 -- Fast-forward for testing: runs demo steps 2-7 (PR -> RFQ -> 4 quotes -> bids opened -> award -> PO -> DC -> GRN)
 -- so you can go straight to the invoice upload. NOT a seed and NOT for the live demo (there you click through).
 -- Run on a FRESH database:  scripts/db-rebuild.sh  then  scripts/db-apply.sh db/demo/130_fast_forward_to_grn.sql
+-- Note: it reads the bid tables as admin, so it raises a Sentinel incident and the playbook closes public access.
 -- Result: PR-2026-HR-089, RFQ-2026-0412, PO-2026-0155 (KPP, 16 x 450), DC-KPP-4410 (12), GRN-2026-0219 (12 accepted).
 --
 -- Every step runs AS the role user the app would use (EXECUTE AS + SESSION_CONTEXT), so grants, RLS and the
