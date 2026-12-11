@@ -1,0 +1,23 @@
+// Rule 1 (NRT): someone went for the sealed bids. Two ways in:
+//  a) through the app: "open bids" before the deadline. The database refuses (error 50002) and the app logs who tried.
+//  b) around the app: an admin reads the quotation tables directly. Nobody can stop a database admin, so we catch them.
+// Evidence for the exclusion below (checked 11 Dec on real logs): the app's own batches are audited as RPC COMPLETED
+// under the managed identity 'nbp2p-web-...', because the batch ends after REVERT. That identity has no SELECT on the
+// bid tables (it can only act as a role user, where row-level security applies), so it is safe to exclude.
+union
+(
+    AppEvents
+    | where Name == 'bid_open_early_attempt'
+    | project TimeGenerated, Who = strcat('app user ', tostring(Properties.userId)),
+              What = strcat('tried to open sealed bids of RFQ id ', tostring(Properties.rfqId)), Ip = ''
+),
+(
+    AzureDiagnostics
+    | where Category == 'SQLSecurityAuditEvents' and action_name_s in ('BATCH COMPLETED', 'RPC COMPLETED')
+    | where database_principal_name_s !endswith '_role' and database_principal_name_s !startswith 'nbp2p-web'
+    | where statement_s matches regex @'(?i)\b(from|join)\s+\[?app\]?\.\[?(quotations|quotation_lines|v_current_quotations)\b'
+    // ponytail: skips schema scripts (db-rebuild) by their DDL; someone hiding a read inside DDL would be missed
+    | where not(statement_s matches regex @'(?i)\b(create|alter|drop)\s+(or\s+alter\s+)?(table|view|proc|procedure|function|security|trigger)\b')
+    | project TimeGenerated, Who = server_principal_name_s,
+              What = strcat('read quotation data directly: ', substring(statement_s, 0, 200)), Ip = client_ip_s
+)

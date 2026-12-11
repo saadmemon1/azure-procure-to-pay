@@ -1,0 +1,76 @@
+param workspaceName string
+
+resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = { name: workspaceName }
+
+// Sentinel switched on for the workspace (same as clicking "Add" in the portal; safe to repeat)
+resource sentinel 'Microsoft.SecurityInsights/onboardingStates@2024-09-01' = {
+  scope: law
+  name: 'default'
+  properties: {}
+}
+
+var incident = { createIncident: true, groupingConfiguration: { enabled: false, reopenClosedIncident: false, lookbackDuration: 'PT5M', matchingMethod: 'AllEntities' } }
+var account = { entityType: 'Account', fieldMappings: [{ identifier: 'FullName', columnName: 'Who' }] }
+
+resource earlyBidRead 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview' = {
+  scope: law
+  name: guid(law.id, 'early-bid-read')
+  kind: 'NRT' // near real time: runs every minute
+  dependsOn: [sentinel]
+  properties: {
+    displayName: 'Early bid read'
+    description: 'Someone tried to open sealed bids before the deadline, or read quotation tables outside the app.'
+    enabled: true
+    severity: 'High'
+    tactics: ['Collection']
+    query: loadTextContent('../../sentinel/rules/early-bid-read.kql')
+    suppressionDuration: 'PT1H'
+    suppressionEnabled: false
+    entityMappings: [account, { entityType: 'IP', fieldMappings: [{ identifier: 'Address', columnName: 'Ip' }] }]
+    customDetails: { What: 'What' }
+    incidentConfiguration: incident
+  }
+}
+
+resource bankChangeOverride 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview' = {
+  scope: law
+  name: guid(law.id, 'bank-change-override')
+  kind: 'Scheduled'
+  dependsOn: [sentinel]
+  properties: {
+    displayName: 'Bank change followed by block override'
+    description: 'Vendor bank details were changed and a fraud block for the same vendor was then overridden. High when one person did both.'
+    enabled: true
+    severity: 'Medium'
+    tactics: ['Impact']
+    query: loadTextContent('../../sentinel/rules/bank-change-override.kql')
+    queryFrequency: 'PT5M'
+    queryPeriod: 'P1D'
+    triggerOperator: 'GreaterThan'
+    triggerThreshold: 0
+    suppressionDuration: 'PT1H'
+    suppressionEnabled: false
+    entityMappings: [account]
+    customDetails: { VendorId: 'VendorId', InvoiceId: 'InvoiceId', SameUser: 'SameUser', Reason: 'Reason' }
+    alertDetailsOverride: { alertSeverityColumnName: 'Severity' }
+    incidentConfiguration: incident
+  }
+}
+
+resource defenderSql 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview' = {
+  scope: law
+  name: guid(law.id, 'defender-sql')
+  kind: 'NRT'
+  dependsOn: [sentinel]
+  properties: {
+    displayName: 'Defender for SQL alert'
+    description: 'Microsoft Defender for SQL raised an alert on one of our databases.'
+    enabled: true
+    severity: 'High'
+    query: loadTextContent('../../sentinel/rules/defender-sql.kql')
+    suppressionDuration: 'PT1H'
+    suppressionEnabled: false
+    alertDetailsOverride: { alertSeverityColumnName: 'AlertSeverity', alertDisplayNameFormat: 'Defender for SQL: {{AlertName}}' }
+    incidentConfiguration: incident
+  }
+}

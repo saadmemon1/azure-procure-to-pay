@@ -21,3 +21,4 @@ resource ai 'Microsoft.Insights/components@2020-02-02' = {
 
 output logAnalyticsId string = law.id
 output appInsightsConnectionString string = ai.properties.ConnectionString
+output logAnalyticsName string = law.name

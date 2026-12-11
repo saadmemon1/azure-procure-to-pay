@@ -1,0 +1,16 @@
+// Rule 2 (every 5 min): a vendor's bank details were changed, then a fraud block for that vendor was overridden.
+// Same person did both = segregation-of-duties breach -> High; two people -> Medium.
+// Look-back is 1 day: Sentinel only allows a 5-minute schedule when the look-back is under 2 days.
+let changes = AppEvents
+    | where Name == 'bank_change_applied'
+    | project ChangedAt = TimeGenerated, VendorId = tostring(Properties.vendorId), ChangedBy = tostring(Properties.userId);
+AppEvents
+| where Name == 'block_overridden'
+| where ingestion_time() > ago(5m) // only overrides that arrived since the last run, so each one alerts once
+| project TimeGenerated, VendorId = tostring(Properties.vendorId), OverriddenBy = tostring(Properties.userId),
+          InvoiceId = tostring(Properties.invoiceId), Reason = tostring(Properties.reason)
+| join kind=inner changes on VendorId
+| where ChangedAt < TimeGenerated
+| summarize arg_max(ChangedAt, ChangedBy) by TimeGenerated, VendorId, OverriddenBy, InvoiceId, Reason
+| extend SameUser = ChangedBy == OverriddenBy
+| extend Severity = iff(SameUser, 'High', 'Medium'), Who = strcat('app user ', OverriddenBy)

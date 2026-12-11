@@ -69,6 +69,11 @@ module defender 'modules/defender.bicep' = {
   scope: subscription()
 }
 
+module sentinel 'modules/sentinel.bicep' = {
+  name: 'sentinel'
+  params: { workspaceName: monitoring.outputs.logAnalyticsName }
+}
+
 output vnetId string = network.outputs.vnetId
 output appSubnetId string = network.outputs.appSubnetId
 output peSubnetId string = network.outputs.peSubnetId
