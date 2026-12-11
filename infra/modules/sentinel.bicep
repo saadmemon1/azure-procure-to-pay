@@ -12,6 +12,8 @@ resource sentinel 'Microsoft.SecurityInsights/onboardingStates@2024-09-01' = {
 // The Defender for Cloud connector (feeds SecurityAlert, read by rule 3) was connected in the portal: Content hub.
 
 var incident = { createIncident: true, groupingConfiguration: { enabled: false, reopenClosedIncident: false, lookbackDuration: 'PT5M', matchingMethod: 'AllEntities' } }
+// one alert (and incident) per event: in a shared alert, {{Who}} and {{What}} can come from different events and blame the wrong person
+var perEvent = { aggregationKind: 'AlertPerResult' }
 var account = { entityType: 'Account', fieldMappings: [{ identifier: 'FullName', columnName: 'Who' }] }
 
 resource earlyBidRead 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview' = {
@@ -21,7 +23,7 @@ resource earlyBidRead 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview'
   dependsOn: [sentinel]
   properties: {
     displayName: 'Early bid read'
-    description: 'Someone tried to open sealed bids before the deadline, or read quotation tables outside the app.'
+    description: 'Someone tried to open sealed bids before the deadline, queried quotation tables outside the app, or switched off row-level security.'
     enabled: true
     severity: 'High'
     tactics: ['Collection']
@@ -31,6 +33,7 @@ resource earlyBidRead 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview'
     entityMappings: [account, { entityType: 'IP', fieldMappings: [{ identifier: 'Address', columnName: 'Ip' }] }]
     customDetails: { What: 'What' }
     alertDetailsOverride: { alertDisplayNameFormat: 'Early bid read by {{Who}}', alertDescriptionFormat: '{{Who}} {{What}}' }
+    eventGroupingSettings: perEvent
     incidentConfiguration: incident
   }
 }
@@ -59,6 +62,7 @@ resource bankChangeOverride 'Microsoft.SecurityInsights/alertRules@2024-10-01-pr
       alertSeverityColumnName: 'Severity'
       alertDescriptionFormat: 'Invoice {{InvoiceId}}: bank details were changed, then {{Who}} overrode the fraud block. Reason given: {{Reason}}'
     }
+    eventGroupingSettings: perEvent
     incidentConfiguration: incident
   }
 }
@@ -77,6 +81,7 @@ resource defenderSql 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview' 
     suppressionDuration: 'PT1H'
     suppressionEnabled: false
     alertDetailsOverride: { alertSeverityColumnName: 'AlertSeverity', alertDisplayNameFormat: 'Defender for SQL: {{AlertName}}' }
+    eventGroupingSettings: perEvent
     incidentConfiguration: incident
   }
 }

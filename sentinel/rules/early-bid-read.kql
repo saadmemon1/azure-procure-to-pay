@@ -1,6 +1,7 @@
 // Rule 1 (NRT): someone went for the sealed bids. Two ways in:
 //  a) through the app: "open bids" before the deadline. The database refuses (error 50002) and the app logs who tried.
-//  b) around the app: an admin reads the quotation tables directly. Nobody can stop a database admin, so we catch them.
+//  b) around the app: an admin queries the quotation tables directly (row-level security returns 0 rows, even to dbo)
+//     or switches that security policy off first. Nobody can stop an admin doing that, so we catch them.
 // Evidence for the exclusion below (checked 11 Dec on real logs): the app's own batches are audited as RPC COMPLETED
 // under the managed identity 'nbp2p-web-...', because the batch ends after REVERT. That identity has no SELECT on the
 // bid tables (it can only act as a role user, where row-level security applies), so it is safe to exclude.
@@ -19,5 +20,13 @@ union
     // ponytail: skips schema scripts (db-rebuild) by their DDL; someone hiding a read inside DDL would be missed
     | where not(statement_s matches regex @'(?i)\b(create|alter|drop)\s+(or\s+alter\s+)?(table|view|proc|procedure|function|security|trigger)\b')
     | project TimeGenerated, Who = server_principal_name_s,
-              What = strcat('read quotation data directly: ', substring(statement_s, 0, 200)), Ip = client_ip_s
+              What = strcat('went around the app to query quotation data: ', substring(statement_s, 0, 200)), Ip = client_ip_s
+),
+(
+    AzureDiagnostics
+    | where Category == 'SQLSecurityAuditEvents' and action_name_s in ('BATCH COMPLETED', 'RPC COMPLETED')
+    // db-rebuild DROPs and re-creates the policy; only switching it off in place is suspicious
+    | where statement_s matches regex @'(?i)\balter\s+security\s+policy\b[^;]*\bstate\s*=\s*off\b'
+    | project TimeGenerated, Who = server_principal_name_s,
+              What = strcat('went around the app and switched off row-level security: ', substring(statement_s, 0, 200)), Ip = client_ip_s
 )

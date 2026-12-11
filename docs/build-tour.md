@@ -223,3 +223,17 @@ Code: `sentinel/rules/*.kql` (the three detections), `infra/modules/sentinel.bic
 | App as Ayesha: apply bank change; Hina uploads `s04`; Ayesha overrides | Incident Bank change followed by block override, **High because one person did both** (segregation of duties). Measured: **about 9½ min** |
 
 Viva points: what we can't prevent, we detect. The app blocks early opening, but a database admin can go around the app, so every read is audited and alerted. The app's own identity is excluded from rule 1 because it has no rights on the bid tables. Rule 2 looks back 1 day: Sentinel only allows a 5-minute schedule below 2 days.
+
+## Task 21: Playbook (SOAR)
+
+Code: `sentinel/playbook.json` (the Logic App steps), `infra/modules/playbook.bicep`. By hand: `nbp2p-outlook-conn` → Edit API connection → Authorize → Save.
+
+| Do / open | Point at |
+|---|---|
+| `scripts/dev-access.sh on`, then `sqlcmd … "SELECT TOP 1 * FROM app.quotations"` | Connects, but **0 rows**: the table holds bids, yet row-level security hides them even from the database admin |
+| Wait, run it again | "Deny Public Network Access is set to Yes": the playbook closed the door. Measured 11 Dec: read 19:27:13, closed 19:32:58 (**under 6 min**); the playbook itself took 10 s |
+| `nbp2p-playbook` → Runs history → the run | Each step ticked: close public access, comment, email |
+| Sentinel → Incidents → the incident → activity log | The playbook's comment: who, what, containment |
+| `/api/health` | Still OK: the app uses the private endpoint |
+
+Viva points: two locks. The network decides who can connect; row-level security decides what they see. Opening the network for maintenance does not expose bids. An admin's only way in is to switch the security policy off, and that raises the same incident. The containment is closing the database's public door. It cannot undo what was already read; it stops more and leaves evidence.

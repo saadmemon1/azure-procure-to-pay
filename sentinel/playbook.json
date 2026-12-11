@@ -55,7 +55,7 @@
           {
             "contains": [
               "@string(triggerBody())",
-              "read quotation data directly"
+              "went around the app"
             ]
           }
         ]
