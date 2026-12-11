@@ -30,6 +30,7 @@ resource earlyBidRead 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview'
     suppressionEnabled: false
     entityMappings: [account, { entityType: 'IP', fieldMappings: [{ identifier: 'Address', columnName: 'Ip' }] }]
     customDetails: { What: 'What' }
+    alertDetailsOverride: { alertDisplayNameFormat: 'Early bid read by {{Who}}', alertDescriptionFormat: '{{Who}} {{What}}' }
     incidentConfiguration: incident
   }
 }
@@ -54,7 +55,10 @@ resource bankChangeOverride 'Microsoft.SecurityInsights/alertRules@2024-10-01-pr
     suppressionEnabled: false
     entityMappings: [account]
     customDetails: { VendorId: 'VendorId', InvoiceId: 'InvoiceId', SameUser: 'SameUser', Reason: 'Reason' }
-    alertDetailsOverride: { alertSeverityColumnName: 'Severity' }
+    alertDetailsOverride: {
+      alertSeverityColumnName: 'Severity'
+      alertDescriptionFormat: 'Invoice {{InvoiceId}}: bank details were changed, then {{Who}} overrode the fraud block. Reason given: {{Reason}}'
+    }
     incidentConfiguration: incident
   }
 }
@@ -76,3 +80,5 @@ resource defenderSql 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview' 
     incidentConfiguration: incident
   }
 }
+
+output playbookRuleIds array = [earlyBidRead.id, bankChangeOverride.id]

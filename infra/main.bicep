@@ -5,6 +5,8 @@ param secondaryLocation string
 param devAccess bool
 param devIp string
 param adminObjectId string
+param notifyEmail string
+param sentinelPrincipalId string
 
 var suffix = take(uniqueString(resourceGroup().id), 8)
 
@@ -72,6 +74,19 @@ module defender 'modules/defender.bicep' = {
 module sentinel 'modules/sentinel.bicep' = {
   name: 'sentinel'
   params: { workspaceName: monitoring.outputs.logAnalyticsName }
+}
+
+module playbook 'modules/playbook.bicep' = {
+  name: 'playbook'
+  params: {
+    location: primaryLocation
+    workspaceName: monitoring.outputs.logAnalyticsName
+    ruleIds: sentinel.outputs.playbookRuleIds
+    sqlServerNames: ['nbp2p-sql-pri', 'nbp2p-sql-sec']
+    notifyEmail: notifyEmail
+    sentinelPrincipalId: sentinelPrincipalId
+  }
+  dependsOn: [sql]
 }
 
 output vnetId string = network.outputs.vnetId

@@ -1,0 +1,164 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "$connections": {
+      "type": "Object",
+      "defaultValue": {}
+    },
+    "notifyEmail": {
+      "type": "String"
+    },
+    "sqlServerIds": {
+      "type": "Array"
+    }
+  },
+  "triggers": {
+    "Sentinel_incident": {
+      "type": "ApiConnectionWebhook",
+      "inputs": {
+        "host": {
+          "connection": {
+            "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+          }
+        },
+        "path": "/incident-creation",
+        "body": {
+          "callback_url": "@{listCallbackUrl()}"
+        }
+      }
+    }
+  },
+  "actions": {
+    "Containment": {
+      "type": "InitializeVariable",
+      "runAfter": {},
+      "inputs": {
+        "variables": [
+          {
+            "name": "containment",
+            "type": "string",
+            "value": "None needed: the app and database already refused or recorded the action. Review the people involved."
+          }
+        ]
+      }
+    },
+    "Did_someone_go_around_the_app": {
+      "type": "If",
+      "runAfter": {
+        "Containment": [
+          "Succeeded"
+        ]
+      },
+      "expression": {
+        "and": [
+          {
+            "contains": [
+              "@string(triggerBody())",
+              "read quotation data directly"
+            ]
+          }
+        ]
+      },
+      "actions": {
+        "Containment_started": {
+          "type": "SetVariable",
+          "runAfter": {},
+          "inputs": {
+            "name": "containment",
+            "value": "Tried to switch off public access on the SQL servers but it did NOT finish. Run scripts/dev-access.sh off by hand."
+          }
+        },
+        "For_each_SQL_server": {
+          "type": "Foreach",
+          "foreach": "@parameters('sqlServerIds')",
+          "actions": {
+            "Close_public_access": {
+              "type": "Http",
+              "inputs": {
+                "method": "PATCH",
+                "uri": "https://management.azure.com@{item()}?api-version=2023-08-01-preview",
+                "body": {
+                  "properties": {
+                    "publicNetworkAccess": "Disabled"
+                  }
+                },
+                "authentication": {
+                  "type": "ManagedServiceIdentity",
+                  "audience": "https://management.azure.com/"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "Containment_started": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Containment_done": {
+          "type": "SetVariable",
+          "runAfter": {
+            "For_each_SQL_server": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "name": "containment",
+            "value": "Public network access was switched off on both SQL servers. The app keeps working through its private endpoint."
+          }
+        }
+      },
+      "else": {
+        "actions": {}
+      }
+    },
+    "Comment_on_the_incident": {
+      "type": "ApiConnection",
+      "runAfter": {
+        "Did_someone_go_around_the_app": [
+          "Succeeded",
+          "Failed"
+        ]
+      },
+      "inputs": {
+        "host": {
+          "connection": {
+            "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+          }
+        },
+        "method": "post",
+        "path": "/Incidents/Comment",
+        "body": {
+          "incidentArmId": "@triggerBody()?['object']?['id']",
+          "message": "<p><b>Automatic response (nbp2p-playbook)</b></p><p>What happened: @{coalesce(triggerBody()?['object']?['properties']?['description'], 'see the incident')}</p><p>Containment: @{variables('containment')}</p>"
+        }
+      }
+    },
+    "Email_the_owner": {
+      "type": "ApiConnection",
+      "runAfter": {
+        "Comment_on_the_incident": [
+          "Succeeded",
+          "Failed"
+        ]
+      },
+      "inputs": {
+        "host": {
+          "connection": {
+            "name": "@parameters('$connections')['office365']['connectionId']"
+          }
+        },
+        "method": "post",
+        "path": "/v2/Mail",
+        "body": {
+          "To": "@parameters('notifyEmail')",
+          "Importance": "High",
+          "Subject": "[@{triggerBody()?['object']?['properties']?['severity']}] Sentinel incident #@{triggerBody()?['object']?['properties']?['incidentNumber']}: @{triggerBody()?['object']?['properties']?['title']}",
+          "Body": "<p><b>@{triggerBody()?['object']?['properties']?['title']}</b></p><p>@{coalesce(triggerBody()?['object']?['properties']?['description'], 'see the incident')}</p><p>Containment: @{variables('containment')}</p><p><a href=\"@{triggerBody()?['object']?['properties']?['incidentUrl']}\">Open the incident</a></p>"
+        }
+      }
+    }
+  },
+  "outputs": {}
+}
