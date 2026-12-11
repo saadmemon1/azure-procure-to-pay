@@ -7,6 +7,14 @@ h1{font-size:26px;margin:0 0 18px}h2{font-size:17px;margin:26px 0 10px;color:#55
 .risk{background:#fff59d;border-color:#c9a800}.note{flex:1;font-size:15px;margin:0}
 .a{align-self:center;font-size:20px;color:#777}.g{flex:2;border:1px dashed #999;border-radius:10px;padding:10px}
 .g>span{font-size:13px;color:#555;display:block;margin-bottom:8px}small{color:#555;display:block}
+/*erd*/
+.erd{position:relative;display:flex;gap:34px;margin-top:6px}.erd svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.col{flex:1 1 0;min-width:0;position:relative}.col h3{font-size:13px;margin:0 0 6px;color:#555}
+.t{position:relative;background:#fff;border:1px solid #888;border-radius:5px;margin-bottom:12px;font-size:11.5px;line-height:1.35;padding-bottom:3px;overflow-wrap:anywhere}
+.t b{display:block;background:#eee;padding:3px 6px;border-radius:4px 4px 0 0;font-size:12px}.t div{padding:0 6px;color:#555}
+.t div[data-fk]{color:#111}.t i{font:700 9.5px system-ui}.t em{font-style:normal;color:#1457b8}.ledger b{background:#fff59d}
+path{fill:none;stroke:#555;stroke-width:1.3}path.shared{stroke:#d5d9e0;stroke-width:1}
+.on path{opacity:.12}.on path.hit{opacity:1;stroke:#111;stroke-width:2}.on .t.hit{outline:2px solid #e0c200}
 </style>
 <h1>Procure-to-pay: from "we need mugs" to "pay the vendor"</h1>
 <div class="row">
@@ -27,4 +35,62 @@ h1{font-size:26px;margin:0 0 18px}h2{font-size:17px;margin:26px 0 10px;color:#55
 <div class="s"><b>Private endpoint</b>The only way in<small>public access is off</small></div><div class="a">→</div>
 <div class="g"><span>Failover group</span><div class="row"><div class="s"><b>Azure SQL</b>Hong Kong</div><div class="a">⇒</div><div class="s"><b>Azure SQL</b>Korea</div></div></div><div class="a">→</div>
 <div class="s"><b>Sentinel</b>Spots attacks<small>playbook reacts and emails</small></div>
-</div></html>
+</div>
+<h2 id="schema">The whole schema: 27 tables, 43 links (hover a table to see its links; yellow = ledger, can never be edited)</h2>
+<div class="erd"><svg></svg>
+<div class="col"><h3>Shared lists</h3>
+<div class="t" id="departments"><b>departments</b><div><i>PK</i> department_id</div><div>code</div><div>name</div></div>
+<div class="t" id="vendors"><b>vendors</b><div><i>PK</i> vendor_id</div><div>name</div><div>ntn</div><div>strn</div><div>email</div><div>status</div></div>
+<div class="t" id="app_users"><b>app_users</b><div><i>PK</i> user_id</div><div>entra_oid</div><div>display_name</div><div>role</div><div data-fk=departments>department_id <em>→ departments</em></div><div data-fk=vendors>vendor_id <em>→ vendors</em></div></div>
+<div class="t" id="items"><b>items</b><div><i>PK</i> item_code</div><div>description</div><div>specification</div><div>uom</div></div>
+<div class="t" id="settings"><b>settings</b><div><i>PK</i> key</div><div>value</div></div>
+<div class="t" id="ops_heartbeat"><b>ops_heartbeat</b><div><i>PK</i> id</div><div>written_at</div></div>
+</div>
+<div class="col"><h3>Request, RFQ</h3>
+<div class="t" id="purchase_requisitions"><b>purchase_requisitions</b><div><i>PK</i> pr_id</div><div>pr_number</div><div data-fk=departments>department_id <em>→ departments</em></div><div data-fk=app_users>requested_by <em>→ app_users</em></div><div>cost_centre</div><div>budget_line</div><div>priority</div><div>justification</div><div>required_by</div><div>status</div><div data-fk=app_users>approved_by <em>→ app_users</em></div><div>created_at</div></div>
+<div class="t" id="pr_lines"><b>pr_lines</b><div><i>PK</i> pr_line_id</div><div data-fk=purchase_requisitions>pr_id <em>→ purchase_requisitions</em></div><div data-fk=items>item_code <em>→ items</em></div><div>quantity</div></div>
+<div class="t" id="rfqs"><b>rfqs</b><div><i>PK</i> rfq_id</div><div>rfq_number</div><div data-fk=purchase_requisitions>pr_id <em>→ purchase_requisitions</em></div><div data-fk=app_users>issued_by <em>→ app_users</em></div><div>closes_at</div><div>min_vendors</div><div>opened_at</div><div data-fk=app_users>opened_by <em>→ app_users</em></div></div>
+<div class="t" id="rfq_invites"><b>rfq_invites</b><div><i>PK</i> invite_id</div><div data-fk=rfqs>rfq_id <em>→ rfqs</em></div><div data-fk=vendors>vendor_id <em>→ vendors</em></div></div>
+</div>
+<div class="col"><h3>Sealed bids, award</h3>
+<div class="t ledger" id="quotations"><b>quotations</b><div><i>PK</i> quotation_id</div><div data-fk=rfq_invites>invite_id <em>→ rfq_invites</em></div><div>quotation_ref</div><div>revision</div><div>freight_charge</div><div>lead_time_days</div><div>fulfilment_days</div><div>valid_until</div><div>payment_terms</div><div>perks</div><div>submitted_at</div></div>
+<div class="t ledger" id="quotation_lines"><b>quotation_lines</b><div data-fk=quotations><i>PK</i> quotation_id <em>→ quotations</em></div><div data-fk=items><i>PK</i> item_code <em>→ items</em></div><div>quantity</div><div>unit_price</div></div>
+<div class="t" id="awards"><b>awards</b><div><i>PK</i> award_id</div><div data-fk=rfqs>rfq_id <em>→ rfqs</em></div><div data-fk=quotations>quotation_id <em>→ quotations</em></div><div>landed_cost</div><div>rationale</div><div>perks_judgement</div><div data-fk=app_users>awarded_by <em>→ app_users</em></div><div>awarded_at</div></div>
+</div>
+<div class="col"><h3>Order, delivery</h3>
+<div class="t" id="purchase_orders"><b>purchase_orders</b><div><i>PK</i> po_id</div><div>po_number</div><div data-fk=awards>award_id <em>→ awards</em></div><div data-fk=vendors>vendor_id <em>→ vendors</em></div><div>delivery_deadline</div><div>payment_terms</div><div>status</div></div>
+<div class="t" id="po_lines"><b>po_lines</b><div><i>PK</i> po_line_id</div><div data-fk=purchase_orders>po_id <em>→ purchase_orders</em></div><div data-fk=items>item_code <em>→ items</em></div><div>quantity</div><div>unit_price</div></div>
+<div class="t" id="delivery_challans"><b>delivery_challans</b><div><i>PK</i> dc_id</div><div>dc_number</div><div data-fk=purchase_orders>po_id <em>→ purchase_orders</em></div><div>delivered_on</div><div>attachment_uri</div></div>
+<div class="t" id="dc_lines"><b>dc_lines</b><div data-fk=delivery_challans><i>PK</i> dc_id <em>→ delivery_challans</em></div><div data-fk=po_lines><i>PK</i> po_line_id <em>→ po_lines</em></div><div>qty_delivered</div></div>
+</div>
+<div class="col"><h3>Receipt, bank details</h3>
+<div class="t" id="grns"><b>grns</b><div><i>PK</i> grn_id</div><div>grn_number</div><div data-fk=purchase_orders>po_id <em>→ purchase_orders</em></div><div data-fk=delivery_challans>dc_id <em>→ delivery_challans</em></div><div data-fk=app_users>received_by <em>→ app_users</em></div><div>received_on</div></div>
+<div class="t" id="grn_lines"><b>grn_lines</b><div data-fk=grns><i>PK</i> grn_id <em>→ grns</em></div><div data-fk=po_lines><i>PK</i> po_line_id <em>→ po_lines</em></div><div>qty_received</div><div>qty_accepted</div><div>qty_rejected</div></div>
+<div class="t" id="vendor_bank_accounts"><b>vendor_bank_accounts</b><div><i>PK</i> account_id</div><div data-fk=vendors>vendor_id <em>→ vendors</em></div><div>bank_name</div><div>account_title</div><div>iban</div><div>valid_from</div><div data-fk=app_users>changed_by <em>→ app_users</em></div></div>
+<div class="t" id="vendor_bank_change_requests"><b>vendor_bank_change_requests</b><div><i>PK</i> request_id</div><div data-fk=vendors>vendor_id <em>→ vendors</em></div><div>new_iban</div><div>new_bank_name</div><div>requested_at</div><div>status</div><div data-fk=app_users>applied_by <em>→ app_users</em></div><div>applied_at</div></div>
+</div>
+<div class="col"><h3>Invoice</h3>
+<div class="t" id="invoices"><b>invoices</b><div><i>PK</i> invoice_id</div><div>invoice_number</div><div data-fk=vendors>vendor_id <em>→ vendors</em></div><div data-fk=purchase_orders>po_id <em>→ purchase_orders</em></div><div>source</div><div>invoice_date</div><div>subtotal</div><div>tax_amount</div><div>total</div><div>iban</div><div>min_confidence</div><div>status</div><div>extracted_json</div><div data-fk=app_users>uploaded_by <em>→ app_users</em></div><div>uploaded_at</div></div>
+<div class="t" id="invoice_lines"><b>invoice_lines</b><div><i>PK</i> invoice_line_id</div><div data-fk=invoices>invoice_id <em>→ invoices</em></div><div>item_code</div><div>description</div><div>quantity</div><div>unit_price</div><div>confidence</div></div>
+<div class="t" id="invoice_files"><b>invoice_files</b><div><i>PK</i> file_id</div><div data-fk=invoices>invoice_id <em>→ invoices</em></div><div>blob_uri</div></div>
+</div>
+<div class="col"><h3>Match, decision</h3>
+<div class="t" id="match_results"><b>match_results</b><div><i>PK</i> match_id</div><div data-fk=invoices>invoice_id <em>→ invoices</em></div><div>outcome</div><div>severity</div><div>expected_payable</div><div>invoiced</div><div>overbilled</div><div>run_at</div></div>
+<div class="t" id="discrepancies"><b>discrepancies</b><div><i>PK</i> discrepancy_id</div><div data-fk=match_results>match_id <em>→ match_results</em></div><div>check_type</div><div>severity</div><div>item_code</div><div>expected</div><div>actual</div><div>message</div></div>
+<div class="t" id="approvals"><b>approvals</b><div><i>PK</i> approval_id</div><div data-fk=invoices>invoice_id <em>→ invoices</em></div><div data-fk=app_users>decided_by <em>→ app_users</em></div><div>decision</div><div>reason</div><div>decided_at</div></div>
+</div>
+</div>
+<script>
+const erd=document.querySelector('.erd'),svg=erd.querySelector('svg'),shared=['departments','vendors','app_users','items'];
+function draw(){svg.innerHTML='';const o=erd.getBoundingClientRect();
+ erd.querySelectorAll('[data-fk]').forEach(r=>{const to=document.getElementById(r.dataset.fk),from=r.parentNode,
+  a=r.getBoundingClientRect(),b=to.querySelector('b').getBoundingClientRect(),y1=a.top+a.height/2-o.top,y2=b.top+b.height/2-o.top;
+  let x1,x2,d;if(Math.abs(a.left-b.left)<20){x1=x2=a.left-o.left;d=`M${x1} ${y1}C${x1-22} ${y1} ${x2-22} ${y2} ${x2} ${y2}`}
+  else{const L=b.left<a.left;x1=(L?a.left:a.right)-o.left;x2=(L?b.right:b.left)-o.left;const k=L?-30:30;d=`M${x1} ${y1}C${x1+k} ${y1} ${x2-k} ${y2} ${x2} ${y2}`}
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);p.dataset.a=from.id;p.dataset.b=to.id;
+  if(shared.includes(to.id))p.classList.add('shared');svg[shared.includes(to.id)?'prepend':'append'](p)})}
+erd.querySelectorAll('.t').forEach(t=>{t.onmouseenter=()=>{erd.classList.add('on');t.classList.add('hit');
+  svg.querySelectorAll('path').forEach(p=>{if(p.dataset.a==t.id||p.dataset.b==t.id){p.classList.add('hit');[p.dataset.a,p.dataset.b].forEach(i=>document.getElementById(i).classList.add('hit'))}})};
+ t.onmouseleave=()=>{erd.classList.remove('on');erd.querySelectorAll('.hit').forEach(x=>x.classList.remove('hit'))}});
+draw();addEventListener('resize',draw);
+</script></html>
