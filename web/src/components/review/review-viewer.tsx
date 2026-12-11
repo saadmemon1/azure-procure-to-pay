@@ -210,7 +210,7 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
                       const on = h.findingIndex === active;
                       return (
                         <polygon key={j} points={toPoints(h.polygon)} onClick={() => selectHighlight(h.findingIndex)}
-                          className={`cursor-pointer transition-colors ${on ? 'fill-yellow-300' : 'fill-yellow-100'}`}>
+                          className={`cursor-pointer transition-colors ${on ? 'fill-yellow-300 stroke-yellow-500' : 'fill-yellow-100'}`} strokeWidth={1.5} vectorEffect="non-scaling-stroke">
                           <title>{`${h.findingIndex + 1}. ${h.reason}`}</title>
                         </polygon>
                       );
