@@ -11,7 +11,8 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 echo "==> 1/4 export commit $(git -C "$ROOT" rev-parse --short HEAD) to $TMP"
-git -C "$ROOT" archive HEAD web | tar -x -C "$TMP"
+# tests stay behind: they import ../scenarios (not exported), and next build type-checks every .ts file it finds
+git -C "$ROOT" archive HEAD web ':(exclude)web/test' | tar -x -C "$TMP"
 cd "$TMP/web"
 
 echo "==> 2/4 npm ci && next build (standalone output)"
