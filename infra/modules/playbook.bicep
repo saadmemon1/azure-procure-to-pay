@@ -106,7 +106,7 @@ resource automation 'Microsoft.SecurityInsights/automationRules@2024-09-01' = {
   name: guid(law.id, 'run-nbp2p-playbook')
   dependsOn: [sentinelRuns, responder]
   properties: {
-    displayName: 'Run nbp2p-playbook on bid and bank-fraud incidents'
+    displayName: 'Run nbp2p-playbook on bid, bank-fraud and SQL attack incidents'
     order: 1
     triggeringLogic: {
       isEnabled: true

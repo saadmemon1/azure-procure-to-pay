@@ -38,7 +38,7 @@
           {
             "name": "containment",
             "type": "string",
-            "value": "None needed: the app and database already refused or recorded the action. Review the people involved."
+            "value": "@{if(startsWith(coalesce(triggerBody()?['object']?['properties']?['title'], ''), 'Defender for SQL'), 'None taken automatically. Someone must investigate: an injection comes through the app, so closing public access would not stop it.', 'None needed: the app and database already refused or recorded the action. Review the people involved.')}"
           }
         ]
       }

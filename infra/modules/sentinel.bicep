@@ -80,10 +80,14 @@ resource defenderSql 'Microsoft.SecurityInsights/alertRules@2024-10-01-preview' 
     query: loadTextContent('../../sentinel/rules/defender-sql.kql')
     suppressionDuration: 'PT1H'
     suppressionEnabled: false
-    alertDetailsOverride: { alertSeverityColumnName: 'AlertSeverity', alertDisplayNameFormat: 'Defender for SQL: {{AlertName}}' }
+    alertDetailsOverride: {
+      alertSeverityColumnName: 'AlertSeverity'
+      alertDisplayNameFormat: 'Defender for SQL: {{AlertName}}'
+      alertDescriptionFormat: 'Target: {{CompromisedEntity}}. {{Description}}'
+    }
     eventGroupingSettings: perEvent
     incidentConfiguration: incident
   }
 }
 
-output playbookRuleIds array = [earlyBidRead.id, bankChangeOverride.id]
+output playbookRuleIds array = [earlyBidRead.id, bankChangeOverride.id, defenderSql.id]
