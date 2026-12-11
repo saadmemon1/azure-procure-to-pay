@@ -41,7 +41,7 @@ flowchart LR
 | Tamper evidence | Bids sit in append-only ledger tables: not even the admin can edit one |
 | SIEM and SOAR | Sentinel finds it (3 rules), a Logic App closes public access, comments and emails |
 | Storage tiers | Invoice files: hot → cool at 30 days → archive at 180 |
-| Managed metering | Budget alerts, and scaling the database up and down while it runs (`docs/cost.md`) |
+| Managed metering | Budget alerts, and sizing the database to the day (`docs/cost.md`) |
 | Data residency | Pakistan has no Azure region that we know of. In production this would move to a local cloud |
 
 Everything except the hand-made portal steps is code: `infra/main.bicep`.

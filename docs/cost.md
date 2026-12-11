@@ -17,8 +17,8 @@ A full day costs **$4.18**, so about **$125 a month** if left running.
 | Database size, both regions (list price) | Per day |
 |---|---|
 | S1 (the week's testing) | $1.94 |
-| S2 (demo day) | $4.84 |
-| S3 (scaled up live, then back) | $9.68 |
+| S2 (next size up) | $4.84 |
+| S3 | $9.68 |
 
 Billing follows the size, so an hour at S3 costs about 20 cents more than at S2. That is the point of scaling on demand.
 

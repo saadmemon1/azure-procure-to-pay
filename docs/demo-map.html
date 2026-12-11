@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Procure-to-pay on Azure</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px 36px;font:16px/1.4 system-ui;color:#111;background:#fff}
+h1{font-size:26px;margin:0 0 18px}h2{font-size:17px;margin:26px 0 10px;color:#555;font-weight:600}
+.row{display:flex;align-items:stretch;gap:8px}.s{flex:1;border:1px solid #bbb;border-radius:8px;padding:10px}
+.s b{display:block;font-size:17px}.s code{display:block;font-size:12.5px;color:#555;margin-top:6px;overflow-wrap:anywhere}
+.risk{background:#fff59d;border-color:#c9a800}.note{flex:1;font-size:15px;margin:0}
+.a{align-self:center;font-size:20px;color:#777}.g{flex:2;border:1px dashed #999;border-radius:10px;padding:10px}
+.g>span{font-size:13px;color:#555;display:block;margin-bottom:8px}small{color:#555;display:block}
+</style>
+<h1>Procure-to-pay: from "we need mugs" to "pay the vendor"</h1>
+<div class="row">
+<div class="s"><b>Request</b>Staff ask<code>purchase_requisitions pr_lines</code></div><div class="a">→</div>
+<div class="s"><b>RFQ</b>Invite vendors<code>rfqs rfq_invites</code></div><div class="a">→</div>
+<div class="s risk"><b>Sealed bids</b>Vendors quote<code>quotations quotation_lines</code></div><div class="a">→</div>
+<div class="s"><b>Award, PO</b>Best bid wins<code>awards purchase_orders po_lines</code></div><div class="a">→</div>
+<div class="s"><b>Delivery, GRN</b>Warehouse counts<code>delivery_challans grns grn_lines</code></div><div class="a">→</div>
+<div class="s risk"><b>Invoice match</b>Pay or hold<code>invoices invoice_lines match_results</code></div>
+</div>
+<div class="row" style="margin-top:12px">
+<p class="note"><b>Risk 1:</b> someone inside opens, leaks or edits a bid early.</p>
+<p class="note"><b>Risk 2:</b> we pay for goods that never came, at the wrong price, or to a fraudster's bank account.</p></div>
+<h2>On Azure</h2>
+<div class="row">
+<div class="s"><b>Browser</b>Staff, vendors</div><div class="a">→</div>
+<div class="s"><b>App Service</b>2 instances<small>signs in with managed identity, no passwords</small></div><div class="a">→</div>
+<div class="s"><b>Private endpoint</b>The only way in<small>public access is off</small></div><div class="a">→</div>
+<div class="g"><span>Failover group</span><div class="row"><div class="s"><b>Azure SQL</b>Hong Kong</div><div class="a">⇒</div><div class="s"><b>Azure SQL</b>Korea</div></div></div><div class="a">→</div>
+<div class="s"><b>Sentinel</b>Spots attacks<small>playbook reacts and emails</small></div>
+</div></html>

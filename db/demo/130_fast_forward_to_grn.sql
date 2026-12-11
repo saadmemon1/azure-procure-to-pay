@@ -1,7 +1,6 @@
 -- Fast-forward for testing: runs demo steps 2-7 (PR -> RFQ -> 4 quotes -> bids opened -> award -> PO -> DC -> GRN)
--- so you can go straight to the invoice upload. NOT a seed and NOT for the live demo (there you click through).
--- Run on a FRESH database:  scripts/db-rebuild.sh  then  scripts/db-apply.sh db/demo/130_fast_forward_to_grn.sql
--- Note: it reads the bid tables as admin, so it raises a Sentinel incident and the playbook closes public access.
+-- so you can go straight to the invoice upload. NOT a seed; scripts/demo-reset.sh runs it on a fresh database.
+-- It never reads the bid tables as admin: that would raise a Sentinel incident and close public access.
 -- Result: PR-2026-HR-089, RFQ-2026-0412, PO-2026-0155 (KPP, 16 x 450), DC-KPP-4410 (12), GRN-2026-0219 (12 accepted).
 --
 -- Every step runs AS the role user the app would use (EXECUTE AS + SESSION_CONTEXT), so grants, RLS and the
@@ -56,6 +55,7 @@ EXEC app.usp_submit_quotation @invite_id = @inv, @quotation_ref = N'QUOT-A-9912'
      @perks = N'Free door delivery. Artwork proof within 24 hours of PO receipt.',
      @lines_json = N'[{"item_code": "NB-MUG-350W", "quantity": 16, "unit_price": 450}]';
 REVERT;
+SET @q = IDENT_CURRENT(N'app.quotations'); -- KPP's quotation, the one awarded below
 -- (B, C, D as in db/demo/120_demo_prequotes.sql; user_id is not needed by the procedure)
 EXECUTE AS USER = 'vendor_role';
 EXEC sp_set_session_context 'vendor_id', @zg;
@@ -83,8 +83,6 @@ EXEC sp_set_session_context 'user_id', @bilal;
 EXEC app.usp_open_bids @rfq_id = @rfq;
 
 -- 5. Award to KPP (tied with Zenith at 7,200 landed; wins on lead time), PO + lines in one transaction.
-SET @q = (SELECT q.quotation_id FROM app.v_current_quotations q JOIN app.rfq_invites i ON i.invite_id = q.invite_id
-          WHERE i.rfq_id = @rfq AND i.vendor_id = @kpp);
 BEGIN TRAN;
 INSERT app.awards (rfq_id, quotation_id, landed_cost, rationale, awarded_by)
 VALUES (@rfq, @q, 7200.00, N'Karachi Print & Promo and Zenith Gifts Co. tied at total landed cost PKR 7,200.00; Karachi Print & Promo wins on shorter lead time (5 vs 7 days).', @bilal);
@@ -92,8 +90,7 @@ SET @n = NEXT VALUE FOR app.seq_po;
 INSERT app.purchase_orders (po_number, award_id, vendor_id, delivery_deadline, payment_terms)
 VALUES ('PO-2026-' + FORMAT(@n, '0000'), SCOPE_IDENTITY(), @kpp, '2026-07-23', N'30 days from invoice date');
 SET @po = SCOPE_IDENTITY();
-INSERT app.po_lines (po_id, item_code, quantity, unit_price)
-SELECT @po, item_code, quantity, unit_price FROM app.quotation_lines WHERE quotation_id = @q;
+INSERT app.po_lines (po_id, item_code, quantity, unit_price) VALUES (@po, 'NB-MUG-350W', 16, 450);
 COMMIT;
 REVERT;
 

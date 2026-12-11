@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Usage: scripts/demo-reset.sh  - wipe the live database back to the start of the demo (step 2).
-# Leaves public access ON for this laptop, as the demo needs it. Not presenting now? Run scripts/dev-access.sh off after.
+# Usage: scripts/demo-reset.sh  - wipe the live database and stage the 5-minute demo.
+# Leaves public access ON for this laptop, for the admin read that starts the Sentinel story; the playbook then closes it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SQL=(sqlcmd -S nbp2p-fog.database.windows.net -d p2p --authentication-method ActiveDirectoryDefault -b)
@@ -19,11 +19,14 @@ for i in {1..40}; do
 done
 scripts/db-rebuild.sh
 
+scripts/db-apply.sh db/demo/130_fast_forward_to_grn.sql db/demo/150_sealed_rfq.sql
+
 echo "==> check"
 "${SQL[@]}" -Q "SET NOCOUNT ON;
-IF EXISTS (SELECT 1 FROM app.rfqs) OR EXISTS (SELECT 1 FROM app.purchase_requisitions WHERE pr_number = 'PR-2026-HR-089')
-   OR (SELECT COUNT(*) FROM app.vendors) <> 4 OR NOT EXISTS (SELECT 1 FROM app.vendor_bank_change_requests WHERE status = 'pending')
-   OR (SELECT COUNT(*) FROM sys.sequences WHERE schema_id = SCHEMA_ID('app') AND last_used_value IS NULL) <> 4
+IF (SELECT COUNT(*) FROM app.grns g JOIN app.purchase_orders p ON p.po_id = g.po_id WHERE g.grn_number = 'GRN-2026-0219' AND p.po_number = 'PO-2026-0155') <> 1
+   OR (SELECT COUNT(*) FROM app.rfqs WHERE rfq_number = 'RFQ-2026-0413' AND opened_at IS NULL AND closes_at > DATEADD(DAY, 1, SYSUTCDATETIME())) <> 1
+   OR EXISTS (SELECT 1 FROM app.invoices WHERE invoice_number = 'INV-KPP-8831')
+   OR NOT EXISTS (SELECT 1 FROM app.vendor_bank_change_requests WHERE status = 'pending')
   THROW 50200, 'Not a clean start: do not demo on this.', 1;"
 curl -fsS https://nbp2p-web-2a3hr5tq.azurewebsites.net/api/health; echo
-echo "READY: the next numbers are PR-2026-HR-089, RFQ-2026-0412, PO-2026-0155, GRN-2026-0219."
+echo "READY: PO-2026-0155 is waiting for its invoice, RFQ-2026-0413 is sealed. Next: the Sentinel clicks."
