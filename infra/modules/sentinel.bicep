@@ -9,6 +9,18 @@ resource sentinel 'Microsoft.SecurityInsights/onboardingStates@2024-09-01' = {
   properties: {}
 }
 
+// Defender for Cloud alerts (Defender for SQL among them) -> SecurityAlert table, read by rule 3
+resource defenderConnector 'Microsoft.SecurityInsights/dataConnectors@2024-09-01' = {
+  scope: law
+  name: guid(law.id, 'defender-for-cloud')
+  kind: 'AzureSecurityCenter'
+  dependsOn: [sentinel]
+  properties: {
+    subscriptionId: subscription().subscriptionId
+    dataTypes: { alerts: { state: 'Enabled' } }
+  }
+}
+
 var incident = { createIncident: true, groupingConfiguration: { enabled: false, reopenClosedIncident: false, lookbackDuration: 'PT5M', matchingMethod: 'AllEntities' } }
 var account = { entityType: 'Account', fieldMappings: [{ identifier: 'FullName', columnName: 'Who' }] }
 
