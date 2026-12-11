@@ -28,5 +28,13 @@ IF (SELECT COUNT(*) FROM app.grns g JOIN app.purchase_orders p ON p.po_id = g.po
    OR EXISTS (SELECT 1 FROM app.invoices WHERE invoice_number = 'INV-KPP-8831')
    OR NOT EXISTS (SELECT 1 FROM app.vendor_bank_change_requests WHERE status = 'pending')
   THROW 50200, 'Not a clean start: do not demo on this.', 1;"
+echo "==> the related tables (keep this on screen: it is the proof for task step 2)"
+"${SQL[@]}" -Q "SET NOCOUNT ON;
+SELECT CAST(OBJECT_NAME(f.parent_object_id) AS VARCHAR(24)) AS [table], CAST(c.name AS VARCHAR(16)) AS [foreign key], CAST(OBJECT_NAME(f.referenced_object_id) AS VARCHAR(24)) AS [points to]
+FROM sys.foreign_key_columns k JOIN sys.foreign_keys f ON f.object_id = k.constraint_object_id
+JOIN sys.columns c ON c.object_id = k.parent_object_id AND c.column_id = k.parent_column_id
+WHERE f.schema_id = SCHEMA_ID('app') AND OBJECT_NAME(f.parent_object_id) IN ('rfqs','rfq_invites','quotations','awards','purchase_orders','grns','invoices','invoice_lines')
+  AND OBJECT_NAME(f.referenced_object_id) <> 'app_users'
+ORDER BY f.parent_object_id, k.parent_column_id;"
 curl -fsS https://nbp2p-web-2a3hr5tq.azurewebsites.net/api/health; echo
 echo "READY: PO-2026-0155 is waiting for its invoice, RFQ-2026-0413 is sealed. Next: the Sentinel clicks."
