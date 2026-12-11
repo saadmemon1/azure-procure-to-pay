@@ -237,3 +237,18 @@ Code: `sentinel/playbook.json` (the Logic App steps), `infra/modules/playbook.bi
 | `/api/health` | Still OK: the app uses the private endpoint |
 
 Viva points: two locks. The network decides who can connect; row-level security decides what they see. Opening the network for maintenance does not expose bids. An admin's only way in is to switch the security policy off, and that raises the same incident. The containment is closing the database's public door. It cannot undo what was already read; it stops more and leaves evidence.
+
+SQL attacks: Defender for SQL incidents (rule 3) also run the playbook, comment and email only. An injection comes through the app, so closing the public door would not stop it; a person must investigate.
+
+## Task 22: Backups and storage tiers
+
+Code: lifecycle rule in `infra/modules/data.bicep`, `scripts/pitr-test.sh`.
+
+| Do / open | Point at |
+|---|---|
+| Storage account → Lifecycle management | `invoices-hot-cool-archive`: cool after 30 days, archive after 180 |
+| `nbp2p-sql-pri` → Backups → Retention policies | 7 days of point-in-time restore |
+| `nbp2p-sql-pri` → Activity log | The restore of 11 Dec |
+| `scripts/pitr-test.sh` (do NOT run live, it takes too long) | Measured 11 Dec: **18 min 38 s**, copy deleted afterwards |
+
+Viva points: failover and backup solve different problems. A region outage needs a failover; a wrong delete is copied to the second region too, so it needs a restore. The restore makes a new database and never overwrites the live one. Archive is cheapest to keep, but slow to bring back (hours).
