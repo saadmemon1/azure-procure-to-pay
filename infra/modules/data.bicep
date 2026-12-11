@@ -39,6 +39,33 @@ resource containers 'Microsoft.Storage/storageAccounts/blobServices/containers@2
   name: c
 }]
 
+// Storage tiers: invoices are read a lot in month 1 (hot), rarely after (cool), almost never after 6 months (archive)
+resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05-01' = {
+  parent: st
+  name: 'default'
+  dependsOn: [containers]
+  properties: {
+    policy: {
+      rules: [
+        {
+          name: 'invoices-hot-cool-archive'
+          enabled: true
+          type: 'Lifecycle'
+          definition: {
+            filters: { blobTypes: ['blockBlob'], prefixMatch: ['invoices/'] }
+            actions: {
+              baseBlob: {
+                tierToCool: { daysAfterModificationGreaterThan: 30 }
+                tierToArchive: { daysAfterModificationGreaterThan: 180 }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+
 resource kv 'Microsoft.KeyVault/vaults@2023-07-01' = {
   name: 'nbp2p-kv-${suffix}'
   location: location
