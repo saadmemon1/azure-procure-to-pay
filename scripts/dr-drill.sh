@@ -12,14 +12,15 @@ FOG = ['az', 'sql', 'failover-group']; ARGS = ['-g', 'rg-nbp2p', '-s', to, '-n',
 rows = []
 
 def poll():
-    t = time.time()
+    t = time.time(); why = ''
     try:
         r = json.load(urllib.request.urlopen(URL, timeout=5)); ok, server, hid = r['dbOk'], r['server'], r['heartbeatId']
-    except Exception:
+    except Exception as e:
         ok, server, hid = False, None, None
+        why = json.load(e).get('error', '') if getattr(e, 'code', 0) == 503 and 'json' in e.headers.get('content-type', '') else str(e)
     done = time.time()
     rows.append((done, ok, server, hid))
-    print(f"{time.strftime('%H:%M:%S', time.localtime(done))}  {'ok  ' if ok else 'DOWN'}  {server or '-':14} {hid or ''}", flush=True)
+    print(f"{time.strftime('%H:%M:%S', time.localtime(done))}  {'ok  ' if ok else 'DOWN'}  {server or '-':14} {hid or why[:90]}", flush=True)
     time.sleep(max(0, 1 - (done - t)))
     return ok and server == to
 
