@@ -178,6 +178,21 @@ Code: `web/src/components/review/review-viewer.tsx` (pdfjs viewer ported from my
 ### Task 17 add-on: side-by-side documents and printable PO / GRN / DC
 | Open | Point at |
 |---|---|
-| Match review → click finding 2 (price) | Right side jumps to the **PO** tab, unit price cell outlined blue: "PO price PKR 450.00; invoice PKR 470.00 (+4.44%, tolerance 2%)" |
-| Match review → click finding 1 (qty) | **GRN** tab, Accepted 12 outlined: "GRN-2026-0219 accepted 12 …; invoice bills 16" |
+| Match review → click finding 2 (price) | Right side jumps to the **PO** tab, unit price cell bright yellow with a thin outline; hover it for: "PO price PKR 450.00; invoice PKR 470.00 (+4.44%, tolerance 2%)" |
+| Match review → click finding 1 (qty) | **GRN** tab, Accepted 12 bright yellow; hover it for "GRN-2026-0219 accepted 12 …; invoice bills 16" |
 | `/documents/po/PO-2026-0155` → Download PDF | Our documents are never stored as files: rendered from the database on demand in the reference template, so the PDF can't disagree with the data. A competing vendor gets 404 (RLS) |
+
+## Task 18: The app on App Service
+
+Code: `scripts/deploy-app.sh` (build the last commit, zip, upload), `web/src/app/api/health/route.ts`, startup command in `infra/modules/app.bicep`.
+
+| Open | Point at |
+|---|---|
+| `https://nbp2p-web-2a3hr5tq.azurewebsites.net/api/health` | `server: nbp2p-sql-pri`, `region: eastasia`, `dbOk: true`. One request proves App Service -> VNet -> failover-group listener -> SQL, signed in with the managed identity, no password |
+| `nbp2p-web…` → Deployment Center → Logs | The zip deployment |
+| `nbp2p-web…` → Configuration → General settings | Node 22 LTS; startup command `HOSTNAME=0.0.0.0 node server.js` |
+| `nbp2p-web…` → Environment variables | Server names only: no password, no connection string for SQL / Storage / Document Intelligence |
+| `nbp2p-web…` → Identity | System-assigned managed identity: the database user `nbp2p-web-2a3hr5tq` |
+| App as Nadia → `/documents/po/PO-2026-0155` | 404 on the cloud app too: RLS is in the database, so it holds wherever the app runs |
+
+Viva points: only the already-built server is uploaded (17 MB), Azure builds nothing. Two B1 instances sit behind App Service's load balancer. Each health call writes a heartbeat row; Task 23 compares the last id before and after failover to measure data loss.

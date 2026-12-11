@@ -27,6 +27,6 @@ test -f "$OUT/server.js" || { echo "server.js not at the standalone root; check 
 (cd "$OUT" && zip -qr "$TMP/app.zip" .)
 ls -lh "$TMP/app.zip"
 
-echo "==> 4/4 zip deploy to $WEB (startup command: node server.js)"
-az webapp deploy -g "$RG" -n "$WEB" --src-path "$TMP/app.zip" --type zip
-echo "Done. Check: curl https://$(az webapp show -g "$RG" -n "$WEB" --query defaultHostName -o tsv)/api/health"
+echo "==> 4/4 zip deploy to $WEB (restarts both instances)"
+az webapp deploy -g "$RG" -n "$WEB" --src-path "$TMP/app.zip" --type zip --track-status false # its polling lags minutes behind the real start
+echo "Uploaded. Give it 1-2 minutes to start, then: curl https://$(az webapp show -g "$RG" -n "$WEB" --query defaultHostName -o tsv)/api/health"
