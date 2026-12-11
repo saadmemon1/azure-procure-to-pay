@@ -17,6 +17,6 @@ az sql db restore -g $RG -s "$S" -n p2p --dest-name "$COPY" --time "$POINT" --se
 T1=$(date +%s)
 az sql db show -g $RG -s "$S" -n "$COPY" --query "{copy:name, status:status, tier:currentServiceObjectiveName, created:creationDate}" -o table
 echo "RESTORE TIME: $(( (T1-T0)/60 )) min $(( (T1-T0)%60 )) s"
-echo "==> deleting the copy $COPY (it would cost about as much as the live database)"
+echo "==> deleting the copy $COPY (it is billed for as long as it exists)"
 az sql db delete -g $RG -s "$S" -n "$COPY" --yes
 echo "Databases left on $S: $(az sql db list -g $RG -s "$S" --query "join(', ', [].name)" -o tsv)"
