@@ -36,7 +36,7 @@ flowchart LR
 | Identity at the centre | The app signs in to SQL, Blob and Document Intelligence with its managed identity. No passwords exist. People use a switch-user page because Entra app registration was not available |
 | Least privilege | Five database roles; row-level security decides which rows each person sees; masking hides IBANs from everyone but Finance |
 | High availability | Two app instances behind Azure's load balancer |
-| Disaster recovery | Failover group to Korea, RTO 4–6 s and RPO 0 in planned drills (`docs/sla-ola.md`) |
+| Disaster recovery | Failover group to Korea, RTO 4–7 s and RPO 0 in planned drills (`docs/sla-ola.md`) |
 | Backups | 7 days of point-in-time restore, geo-redundant copies, restore tested |
 | Tamper evidence | Bids sit in append-only ledger tables: not even the admin can edit one |
 | SIEM and SOAR | Sentinel finds it (3 rules), a Logic App closes public access, comments and emails |

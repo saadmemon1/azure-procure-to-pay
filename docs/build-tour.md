@@ -260,7 +260,7 @@ Code: `scripts/dr-drill.sh`, `scripts/scale.sh`, reconnect logic in `web/src/lib
 | Do / open | Point at |
 |---|---|
 | `nbp2p-sql-pri` → Failover groups → `nbp2p-fog` | The map: which region is primary, before and after |
-| `scripts/dr-drill.sh`, later `scripts/dr-drill.sh failback` | One request per second to the live app. Measured 11 Dec, six drills: RTO **4–6 s**, RPO **0** (`docs/sla-ola.md`) |
+| `scripts/dr-drill.sh`, later `scripts/dr-drill.sh failback` | One request per second to the live app. measured 11–12 Dec, eight drills: RTO **4–7 s**, RPO **0** (`docs/sla-ola.md`) |
 | `/api/health` | `server` changes to `nbp2p-sql-sec`; the app's settings did not change, it only knows the listener |
 
 Viva story (found by drilling): in drill 3 one of the two app instances kept its old connections to Hong Kong, which was now read-only, so about half of the requests failed. Fix: on that exact error the app drops its connections, reconnects through the listener and retries once. Retrying is safe because a read-only database wrote nothing. The next full round recovered in 5–6 s with no failures after. That is why you run drills.
