@@ -36,7 +36,7 @@ export default async function QuotationPage({ params, searchParams }: {
   return (
     <main className="page">
       <div>
-        <h1 className="h1">Quotation for <span className="font-mono">{invite.rfqNumber}</span></h1>
+        <h1 className="h1">Quotation for {invite.rfqNumber}</h1>
         <p className="muted">
           Closes {formatPkt(invite.closesAt)}. Sealed: no one can read it before then.
           {invite.submitted && ` Submitting again creates revision ${invite.submitted.revision + 1}; the latest one counts.`}

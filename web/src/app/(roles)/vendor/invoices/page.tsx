@@ -4,6 +4,7 @@ import { pkr } from '@/lib/money';
 import { vendorReasons } from '@/lib/review';
 import { bad, errorMessage } from '@/lib/repo/sourcing';
 import { formatPkt } from '@/lib/time';
+import { SubmitButton } from '@/components/submit-button';
 import { act } from '../../act';
 
 const PAID = ['approved', 'auto_approved']; // final and paid: no reasons to act on
@@ -40,19 +41,19 @@ export default async function VendorInvoicesPage({ searchParams }: { searchParam
         <label className="field">Invoice (PDF, or XLSX in the published template)
           <input name="file" type="file" accept=".pdf,.xlsx" required className="input" />
         </label>
-        <button className="btn">Upload and match</button>
+        <SubmitButton busy="Reading the invoice...">Upload and match</SubmitButton>
       </form>
 
       <table className="tbl">
-        <thead><tr><th>Invoice</th><th>PO</th><th>File</th><th>Total</th><th>Uploaded</th><th>Status</th><th>What to do</th></tr></thead>
+        <thead><tr><th>Invoice</th><th>PO</th><th>File</th><th className="num">Total</th><th>Uploaded</th><th>Status</th><th>What to do</th></tr></thead>
         <tbody>
           {invoices.map((i) => {
             const reasons = PAID.includes(i.status) ? [] : vendorReasons(findings.filter((f) => f.invoice_id === i.invoice_id));
             return (
               <tr key={i.invoice_id}>
                 <td className="font-mono">{i.invoice_number ?? '(unread)'}</td><td className="font-mono">{i.po_number ?? '-'}</td>
-                <td>{i.source.toUpperCase()} · <a href={`/api/invoices/${i.invoice_id}/file`} download className="link">Download original</a></td>
-                <td className="amt-billed">{pkr(i.total)}</td><td>{formatPkt(i.uploaded_at)}</td>
+                <td>{i.source.toUpperCase()} <a href={`/api/invoices/${i.invoice_id}/file`} download className="link whitespace-nowrap">Download original</a></td>
+                <td className="num">{pkr(i.total)}</td><td>{formatPkt(i.uploaded_at)}</td>
                 <td><span className={`chip chip-${i.status}`}>{i.status.replace('_', ' ')}</span></td>
                 <td>{reasons.length ? <ul className="list-disc pl-4">{reasons.map((r) => <li key={r}>{r}</li>)}</ul> : <span className="muted">-</span>}</td>
               </tr>
@@ -60,7 +61,7 @@ export default async function VendorInvoicesPage({ searchParams }: { searchParam
           })}
         </tbody>
       </table>
-      {!invoices.length && <p className="muted">No invoices yet.</p>}
+      {!invoices.length && <p className="card muted">No invoices yet. Upload your first one above.</p>}
 
       <section className="card flex flex-col gap-3">
         <h2 className="h2">Bank details</h2>

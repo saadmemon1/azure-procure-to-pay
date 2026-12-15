@@ -28,9 +28,9 @@ export default async function NewRfqPage({ searchParams }: { searchParams: Promi
 
   return (
     <main className="page">
-      <h1 className="h1">New RFQ for <span className="font-mono">{pr.pr_number}</span></h1>
+      <h1 className="h1">New RFQ for {pr.pr_number}</h1>
       {error && <p className="error">{error}</p>}
-      <p className="muted">{pr.lines} · required by {pr.required_by.toISOString().slice(0, 10)}</p>
+      <p className="muted">{pr.lines}, required by {pr.required_by.toISOString().slice(0, 10)}</p>
       <form action={create} className="card flex flex-col gap-4">
         <input type="hidden" name="pr" value={pr.pr_id} />
         <fieldset className="flex flex-col gap-1">

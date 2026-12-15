@@ -4,6 +4,7 @@ import { listInvoices, submitInvoice, type InvoiceRow } from '@/lib/repo/invoice
 import { bad, errorMessage, listVendors } from '@/lib/repo/sourcing';
 import { pkr } from '@/lib/money';
 import { formatPkt } from '@/lib/time';
+import { SubmitButton } from '@/components/submit-button';
 import { act } from '../act';
 
 const QUEUE = ['held', 'blocked', 'human_review'];
@@ -21,16 +22,16 @@ async function upload(form: FormData) {
 }
 
 function Table({ rows }: { rows: InvoiceRow[] }) {
-  if (!rows.length) return <p className="muted">Nothing here.</p>;
+  if (!rows.length) return <p className="card muted">Nothing here. Uploaded invoices show up as soon as they are checked.</p>;
   return (
     <table className="tbl">
-      <thead><tr><th>Invoice</th><th>Vendor</th><th>PO</th><th>Invoiced</th><th>Expected payable</th><th>Uploaded</th><th>Status</th></tr></thead>
+      <thead><tr><th>Invoice</th><th>Vendor</th><th>PO</th><th className="num">Invoiced</th><th className="num">Expected payable</th><th>Uploaded</th><th>Status</th></tr></thead>
       <tbody>
         {rows.map((i) => (
           <tr key={i.invoice_id}>
             <td><Link href={`/finance/invoices/${i.invoice_id}`} className="link font-mono">{i.invoice_number ?? `#${i.invoice_id} (unread)`}</Link></td>
-            <td>{i.vendor_name}</td><td className="font-mono">{i.po_number ?? '-'}</td><td className="amt-billed">{pkr(i.total)}</td>
-            <td className="amt-payable">{pkr(i.expected_payable)}</td><td>{formatPkt(i.uploaded_at)}</td><td><span className={`chip chip-${i.status}`}>{i.status.replace('_', ' ')}</span></td>
+            <td>{i.vendor_name}</td><td className="font-mono">{i.po_number ?? '-'}</td><td className="num">{pkr(i.total)}</td>
+            <td className="num font-semibold">{pkr(i.expected_payable)}</td><td>{formatPkt(i.uploaded_at)}</td><td><span className={`chip chip-${i.status}`}>{i.status.replace('_', ' ')}</span></td>
           </tr>
         ))}
       </tbody>
@@ -45,10 +46,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="page">
-      <div className="flex items-center justify-between">
-        <h1 className="h1">Accounts payable</h1>
-        <Link href="/finance/bank-changes" className="link text-sm">Bank change requests</Link>
-      </div>
+      <h1 className="h1">Accounts payable</h1>
       {error && <p className="error">{error}</p>}
 
       <form action={upload} className="card flex flex-wrap items-end gap-3">
@@ -61,7 +59,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <label className="field">Scanned invoice (PDF or XLSX)
           <input name="file" type="file" accept=".pdf,.xlsx" required className="input" />
         </label>
-        <button className="btn">Upload on vendor&apos;s behalf</button>
+        <SubmitButton busy="Reading the invoice...">Upload on vendor&apos;s behalf</SubmitButton>
       </form>
 
       <section className="flex flex-col gap-2">

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { requireRole } from '@/lib/auth';
 import { applyBankChange, listBankChanges } from '@/lib/repo/invoice';
 import { errorMessage } from '@/lib/repo/sourcing';
@@ -20,9 +19,8 @@ export default async function BankChangesPage({ searchParams }: { searchParams: 
   return (
     <main className="page">
       <div>
-        <Link href="/finance" className="link text-sm">Back to accounts payable</Link>
         <h1 className="h1">Bank change requests</h1>
-        <p className="muted">Applying a request adds a new bank record (history is never overwritten). Invoices for that vendor are then blocked for the bank-change window in settings.</p>
+        <p className="mt-1 max-w-[75ch] text-muted">Applying a request adds a new bank record (history is never overwritten). Invoices for that vendor are then blocked for the bank-change window in settings.</p>
       </div>
       {error && <p className="error">{error}</p>}
       <table className="tbl">
@@ -46,7 +44,7 @@ export default async function BankChangesPage({ searchParams }: { searchParams: 
           ))}
         </tbody>
       </table>
-      {!rows.length && <p className="muted">No requests.</p>}
+      {!rows.length && <p className="card muted">No requests.</p>}
     </main>
   );
 }

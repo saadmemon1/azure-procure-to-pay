@@ -6,6 +6,8 @@ import { errorMessage } from '@/lib/repo/sourcing';
 import { pkr } from '@/lib/money';
 import { showFindingValue } from '@/lib/review';
 import { formatPkt } from '@/lib/time';
+import { words } from '@/lib/words';
+import { Settlement } from '@/components/settlement';
 import { act } from '../../../act';
 
 const pct = (n: number | null) => (n == null ? '-' : `${Math.round(n * 100)}%`);
@@ -34,47 +36,16 @@ export default async function InvoicePage({ params, searchParams }: {
     <main className="page">
       <div>
         <Link href="/finance" className="link text-sm">Back to the queue</Link>
-        <h1 className="h1 font-mono">{h.invoice_number ?? `Invoice #${h.invoice_id} (number unread)`}</h1>
-        <p className="muted">{h.vendor_name} · {h.source.toUpperCase()} uploaded {formatPkt(h.uploaded_at)} by {h.uploaded_by_name} · status <span className={`chip chip-${h.status}`}>{h.status.replace('_', ' ')}</span></p>
-        <p className="flex gap-4 text-sm">
-          <Link href={`/finance/invoices/${h.invoice_id}/review`} className="link">Match review (side by side)</Link>
-          {h.blob_uri && <a href={`/api/invoices/${h.invoice_id}/file`} download className="link">Download original</a>}
+        <h1 className="h1 mt-2">{h.invoice_number ?? `Invoice #${h.invoice_id} (number unread)`}</h1>
+        <p className="mt-1 text-muted"><span className={`chip chip-${h.status} mr-2`}>{h.status.replace('_', ' ')}</span>{h.vendor_name}, {h.source.toUpperCase()} uploaded {formatPkt(h.uploaded_at)} by {h.uploaded_by_name}</p>
+        <p className="mt-4 flex flex-wrap gap-2">
+          <Link href={`/finance/invoices/${h.invoice_id}/review`} className="btn">Match review (side by side)</Link>
+          {h.blob_uri && <a href={`/api/invoices/${h.invoice_id}/file`} download className="btn-ghost">Download original</a>}
         </p>
       </div>
       {error && <p className="error">{error}</p>}
 
-      {m && (
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="card"><p className="muted">Invoiced</p><p className="amt-billed text-xl font-semibold">{pkr(m.invoiced)}</p></div>
-          <div className="card"><p className="muted">Expected payable</p><p className="amt-payable text-xl font-semibold">{pkr(m.expected_payable)}</p></div>
-          <div className="card"><p className="muted">Overbilled</p><p className={`text-xl font-semibold ${m.overbilled > 0 ? 'amt-over' : 'amt-payable'}`}>{pkr(m.overbilled)}</p></div>
-          <div className="card"><p className="muted">Outcome</p><p className="text-xl font-semibold"><span className={`chip chip-${m.outcome} text-base`}>{m.outcome.replace('_', ' ')}</span></p></div>
-        </section>
-      )}
-
-      <section className="card flex flex-col gap-3">
-        <h2 className="h2">Read from the invoice</h2>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
-          <dt className="muted">PO number</dt><dd className="font-mono">{h.po_number ?? '(none or unknown)'}</dd>
-          <dt className="muted">Invoice date</dt><dd>{h.invoice_date ? h.invoice_date.toISOString().slice(0, 10) : '-'}</dd>
-          <dt className="muted">Subtotal</dt><dd>{pkr(h.subtotal)}</dd>
-          <dt className="muted">Sales tax</dt><dd>{pkr(h.tax_amount)}</dd>
-          <dt className="muted">Total</dt><dd className="amt-billed">{pkr(h.total)}</dd>
-          <dt className="muted">IBAN on invoice</dt><dd className="font-mono">{h.iban ?? '-'}</dd>
-          <dt className="muted">Lowest OCR confidence</dt><dd>{h.source === 'pdf' ? pct(h.min_confidence) : 'n/a (XLSX)'}</dd>
-        </dl>
-        <table className="tbl">
-          <thead><tr><th>Item code</th><th>Description</th><th>Qty</th><th>Unit price</th><th>Confidence</th></tr></thead>
-          <tbody>
-            {lines.map((l, i) => (
-              <tr key={i}>
-                <td className="font-mono">{l.item_code ?? '-'}</td><td>{l.description ?? '-'}</td><td>{l.quantity ?? '-'}</td>
-                <td>{pkr(l.unit_price)}</td><td>{pct(l.confidence)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      {m && <Settlement m={m} />}
 
       <section className="flex flex-col gap-2">
         <h2 className="h2">Findings</h2>
@@ -84,13 +55,37 @@ export default async function InvoicePage({ params, searchParams }: {
             <tbody>
               {findings.map((f, i) => (
                 <tr key={i}>
-                  <td className={`font-medium sev-${f.severity}`}>{f.severity}</td><td className="font-mono">{f.check_type}</td>
+                  <td className={`font-medium sev-${f.severity}`}>{words(f.severity)}</td><td>{words(f.check_type)}</td>
                   <td className="font-mono">{f.item_code ?? ''}</td><td>{showFindingValue(f.check_type, f.expected)}</td><td>{showFindingValue(f.check_type, f.actual)}</td><td>{f.message}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        ) : <p className="muted">Clean match: no findings.</p>}
+        ) : <p className="card muted">Clean match: no findings.</p>}
+      </section>
+
+      <section className="card flex flex-col gap-3">
+        <h2 className="h2">Read from the invoice</h2>
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm tabular-nums sm:grid-cols-[max-content_1fr_max-content_1fr]">
+          <dt className="muted">PO number</dt><dd className="font-mono">{h.po_number ?? '(none or unknown)'}</dd>
+          <dt className="muted">Invoice date</dt><dd>{h.invoice_date ? h.invoice_date.toISOString().slice(0, 10) : '-'}</dd>
+          <dt className="muted">Subtotal</dt><dd>{pkr(h.subtotal)}</dd>
+          <dt className="muted">Sales tax</dt><dd>{pkr(h.tax_amount)}</dd>
+          <dt className="muted">Total</dt><dd className="font-semibold">{pkr(h.total)}</dd>
+          <dt className="muted">IBAN on invoice</dt><dd className="font-mono break-all">{h.iban ?? '-'}</dd>
+          <dt className="muted">Lowest OCR confidence</dt><dd>{h.source === 'pdf' ? pct(h.min_confidence) : 'n/a (XLSX)'}</dd>
+        </dl>
+        <table className="tbl">
+          <thead><tr><th>Item code</th><th>Description</th><th className="num">Qty</th><th className="num">Unit price</th><th className="num">Confidence</th></tr></thead>
+          <tbody>
+            {lines.map((l, i) => (
+              <tr key={i}>
+                <td className="font-mono">{l.item_code ?? '-'}</td><td>{l.description ?? '-'}</td><td className="num">{l.quantity ?? '-'}</td>
+                <td className="num">{pkr(l.unit_price)}</td><td className="num">{pct(l.confidence)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
 
       {approvals.length > 0 && (

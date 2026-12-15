@@ -29,16 +29,16 @@ export default async function WarehousePage({ searchParams }: { searchParams: Pr
       {pos.map((po) => (
         <form key={po.poId} action={receive} className="card flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="h2"><span className="font-mono">{po.poNumber}</span> <span className="muted">{po.vendorName}</span> <span className={`chip chip-${po.status}`}>{po.status.replace('_', ' ')}</span></h2>
+            <h2 className="h2">{po.poNumber} <span className="font-normal text-muted">{po.vendorName}</span> <span className={`chip chip-${po.status}`}>{po.status.replace('_', ' ')}</span></h2>
             <a href={`/documents/po/${encodeURIComponent(po.poNumber)}`} target="_blank" className="link text-sm">View / download PO</a>
           </div>
           <input type="hidden" name="po" value={po.poId} />
           <table className="tbl">
-            <thead><tr><th>Item</th><th>Ordered</th><th>Received</th><th>Accepted</th><th>Open</th><th>Received now</th><th>Accepted</th><th>Rejected</th></tr></thead>
+            <thead><tr><th>Item</th><th className="num">Ordered</th><th className="num">Received</th><th className="num">Accepted</th><th className="num">Open</th><th>Received now</th><th>Accepted</th><th>Rejected</th></tr></thead>
             <tbody>
               {po.lines.map((l) => (
                 <tr key={l.poLineId}>
-                  <td className="font-mono">{l.itemCode}</td><td>{l.ordered}</td><td>{l.received}</td><td>{l.accepted}</td><td>{l.open}</td>
+                  <td className="font-mono">{l.itemCode}</td><td className="num">{l.ordered}</td><td className="num">{l.received}</td><td className="num">{l.accepted}</td><td className="num font-semibold">{l.open}</td>
                   <td><input type="hidden" name="line" value={l.poLineId} />{qty(`received_${l.poLineId}`)}</td>
                   <td>{qty(`accepted_${l.poLineId}`)}</td><td>{qty(`rejected_${l.poLineId}`)}</td>
                 </tr>
@@ -61,7 +61,7 @@ export default async function WarehousePage({ searchParams }: { searchParams: Pr
           )}
         </form>
       ))}
-      {!pos.length && <p className="muted">No purchase orders waiting for goods.</p>}
+      {!pos.length && <p className="card muted">No purchase orders waiting for goods.</p>}
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { withService, type DbContext, type Role } from '@/lib/db';
@@ -13,7 +14,8 @@ type Row = {
   department_id: number | null; vendor_id: number | null;
 };
 
-export async function getCurrentUser(): Promise<AppUser | null> {
+// cache(): the header and the page both ask, the database is asked once per request.
+export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
   const raw = (await cookies()).get(USER_COOKIE)?.value;
   if (!raw || !/^\d{1,9}$/.test(raw)) return null;
   const r = await withService<Row>(
@@ -26,7 +28,7 @@ export async function getCurrentUser(): Promise<AppUser | null> {
     role: u.role, userId: u.user_id, departmentId: u.department_id, vendorId: u.vendor_id,
     entraOid: u.entra_oid, displayName: u.display_name,
   };
-}
+});
 
 export async function requireRole(...roles: Role[]): Promise<AppUser> {
   const u = await getCurrentUser();

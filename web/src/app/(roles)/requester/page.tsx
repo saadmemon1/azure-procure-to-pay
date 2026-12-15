@@ -35,7 +35,7 @@ export default async function RequesterPage({ searchParams }: { searchParams: Pr
           <div key={i} className="flex gap-2">
             <select name={`item_${i}`} className="input flex-1" defaultValue="">
               <option value="">{i === 0 ? 'Choose an item' : '(optional) another item'}</option>
-              {items.map((it) => <option key={it.item_code} value={it.item_code}>{it.item_code} · {it.description}</option>)}
+              {items.map((it) => <option key={it.item_code} value={it.item_code}>{it.item_code}: {it.description}</option>)}
             </select>
             <input name={`qty_${i}`} type="number" min="1" step="1" placeholder="Qty" className="input w-24" />
           </div>

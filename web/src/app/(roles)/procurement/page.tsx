@@ -59,7 +59,7 @@ export default async function ProcurementPage({ searchParams }: { searchParams: 
               <tr key={r.rfq_id}>
                 <td><Link href={`/procurement/rfq/${r.rfq_id}`} className="link font-mono">{r.rfq_number}</Link></td>
                 <td className="font-mono">{r.pr_number}</td><td>{formatPkt(r.closes_at)}</td>
-                <td>{r.opened_at ? 'opened' : r.closes_at.getTime() > now ? 'sealed' : 'closed, not opened'}</td>
+                <td><span className="chip">{r.opened_at ? 'opened' : r.closes_at.getTime() > now ? 'sealed' : 'closed, not opened'}</span></td>
               </tr>
             ))}
             {!rfqs.length && <tr><td colSpan={4} className="muted">No RFQs.</td></tr>}

@@ -7,6 +7,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { ExtractedLine } from '@/lib/intake/types';
 import type { Finding } from '@/lib/match';
 import { pkr } from '@/lib/money';
+import { words } from '@/lib/words';
 import { CELL, findingDoc, showFindingValue, type CellHighlight, type Highlight } from '@/lib/review';
 import type { DocKind } from '@/lib/repo/fulfilment';
 
@@ -169,16 +170,16 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
             <tbody>
               {findings.map((f, i) => (
                 <tr key={i} ref={(el) => { rows.current[i] = el; }} onClick={() => selectRow(i)}
-                  className={`cursor-pointer ${i === active ? 'bg-yellow-100 dark:bg-yellow-900/40' : 'hover:bg-zinc-50 dark:hover:bg-zinc-900'}`}>
+                  className={`cursor-pointer ${i === active ? 'bg-yellow-100 dark:bg-yellow-900/40' : 'hover:bg-ground'}`}>
                   <td><span className={`nbadge nbadge-${f.severity}`}>{i + 1}</span></td>
-                  <td className={`font-medium sev-${f.severity}`}>{f.severity}</td><td className="font-mono">{f.check}</td>
+                  <td className={`font-medium sev-${f.severity}`}>{words(f.severity)}</td><td>{words(f.check)}</td>
                   <td className="font-mono">{f.itemCode ?? ''}</td><td>{showFindingValue(f.check, f.expected)}</td><td>{showFindingValue(f.check, f.actual)}</td>
                   <td>{f.message}{highlights.some((h) => h.findingIndex === i) && <span className="muted"> (on invoice)</span>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        ) : <p className="muted">Clean match: no findings.</p>}
+        ) : <p className="card muted">Clean match: no findings.</p>}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -197,7 +198,7 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
               </tbody>
             </table>
           ) : (
-            <div ref={scroller} className="relative h-[75vh] overflow-auto rounded border border-zinc-200 bg-zinc-100 p-2 dark:border-zinc-800 dark:bg-zinc-900">
+            <div ref={scroller} className="relative h-[75vh] overflow-auto rounded-[10px] border border-line bg-line/40 p-3">
               {!fileUrl && <p className="muted p-4">No file stored for this invoice.</p>}
               {fileUrl && status === 'loading' && <p className="muted p-4">Loading the PDF...</p>}
               {status === 'error' && <p className="muted p-4">Could not render the PDF. Use Download original.</p>}
@@ -225,13 +226,13 @@ export function ReviewViewer({ fileUrl, findings, highlights, cells, lines, coun
           <div className="flex items-center gap-1" role="tablist">
             {TABS.map(([d, label]) => (
               <button key={d} type="button" role="tab" aria-selected={tab === d} onClick={() => setTab(d)}
-                className={`flex items-center gap-1 rounded-t border-b-2 px-3 py-1.5 text-sm font-medium ${tab === d ? 'border-blue-600 text-blue-700 dark:text-blue-300' : 'border-transparent muted hover:text-zinc-900 dark:hover:text-zinc-100'}`}>
+                className={`flex cursor-pointer items-center gap-1 border-b-3 px-3 py-1 text-base font-medium ${tab === d ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink'}`}>
                 {label}{counts[d] > 1 && <span className="muted">({counts[d]})</span>}
                 {docsFor(d).map((i) => <span key={i} className={`nbadge nbadge-${findings[i].severity}`}>{i + 1}</span>)}
               </button>
             ))}
           </div>
-          <div ref={docPane} className="relative h-[75vh] overflow-auto rounded border border-zinc-200 bg-zinc-100 p-2 dark:border-zinc-800 dark:bg-zinc-900"
+          <div ref={docPane} className="relative h-[75vh] overflow-auto rounded-[10px] border border-line bg-line/40 p-3"
             onMouseOver={(e) => showTip(e.target)} onMouseLeave={() => { if (tipBox.current) tipBox.current.hidden = true; }}
             onClick={(e) => { const t = (e.target as HTMLElement).closest<HTMLElement>('[data-finding]'); if (t) selectHighlight(Number(t.dataset.finding)); }}>
             {/* ponytail: CSS zoom (all current browsers); stacked GRNs / DCs scroll inside the pane */}

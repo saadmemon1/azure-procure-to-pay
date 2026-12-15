@@ -1,70 +1,115 @@
 @import "tailwindcss";
 
+/* Paperwork and a highlighter: cool paper, ink-blue for anything you can press, yellow only where something was
+   caught or it is your turn. Green / amber / red mean state and nothing else. Dark mode swaps the same tokens. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --ground: #eef1f3;
+  --sheet: #fcfdfd;
+  --ink: #17202b;
+  --muted: #55616f;
+  --line: #d3dae0;
+  --accent: #2346a0;
+  --accent-ink: #f7f9ff;
+  --bar: #1c2f66;
+  --marker: #ffe14d;
+  --good: #14653f; --good-bg: #dcefe4;
+  --warn: #7d4a00; --warn-bg: #fbe9c6;
+  --bad: #9c1f26; --bad-bg: #fadfdf;
+  color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --ground: #11161d;
+    --sheet: #1a212a;
+    --ink: #e6ebf0;
+    --muted: #9ba8b5;
+    --line: #303a46;
+    --accent: #9db8ff;
+    --accent-ink: #111a33;
+    --bar: #17244c;
+    --good: #93d9b3; --good-bg: #173526;
+    --warn: #f0c678; --warn-bg: #3b2c10;
+    --bad: #f5a5a5; --bad-bg: #44191c;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-ground: var(--ground);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-bar: var(--bar);
+  --color-marker: var(--marker);
+  --color-good: var(--good); --color-good-bg: var(--good-bg);
+  --color-warn: var(--warn); --color-warn-bg: var(--warn-bg);
+  --color-bad: var(--bad); --color-bad-bg: var(--bad-bg);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
 }
 
-/* Shared bits for the role screens (plain Tailwind, no component library). */
-@layer components {
-  .page { @apply mx-auto w-full max-w-5xl p-6 flex flex-col gap-6; }
-  .h1 { @apply text-2xl font-semibold; }
-  .h2 { @apply text-lg font-semibold; }
-  .muted { @apply text-sm text-zinc-500; }
-  .card { @apply rounded border border-zinc-200 p-4 dark:border-zinc-800; }
-  .field { @apply flex flex-col gap-1 text-sm; }
-  .input { @apply rounded border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900; }
-  .btn { @apply rounded bg-zinc-900 px-3 py-1.5 text-sm text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900; }
-  .btn-ghost { @apply rounded border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900; }
-  .link { @apply underline underline-offset-2; }
-  .error { @apply rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200; }
-  .tbl { @apply w-full text-left text-sm; }
-  .tbl th { @apply border-b border-zinc-300 py-1 pr-3 font-medium dark:border-zinc-700; }
-  .tbl td { @apply border-b border-zinc-100 py-1.5 pr-3 align-top dark:border-zinc-900; }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
 
-  /* Amount colours: the same meaning everywhere (billed, payable, overbilled). */
-  .amt-billed { @apply text-sky-700 dark:text-sky-300; }
-  .amt-payable { @apply text-emerald-700 dark:text-emerald-300; }
-  .amt-over { @apply text-red-700 dark:text-red-300; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Shared bits for the role screens (plain Tailwind, no component library). Corners: panels 10px, controls 8px, chips 6px. */
+@layer components {
+  .page { @apply mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 py-8 sm:px-6; }
+  .h1 { @apply text-3xl font-semibold tracking-tight; }
+  .h2 { @apply text-lg font-semibold tracking-tight; }
+  .muted { @apply text-sm text-muted; }
+  .card { @apply rounded-[10px] border border-line bg-sheet p-5; }
+  .field { @apply flex flex-col gap-1.5 text-sm font-medium; }
+  .input { @apply min-h-10 rounded-lg border border-line bg-sheet px-3 py-2 text-sm font-normal text-ink placeholder:text-muted hover:border-muted; }
+  .input[type='file'] { @apply py-1 pl-1 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-ground file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink; }
+  .btn { @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-medium whitespace-nowrap text-accent-ink transition-[filter,translate] duration-150 ease-out hover:brightness-115 active:translate-y-px; }
+  .btn-busy { @apply cursor-progress brightness-75 hover:brightness-75; }
+  .btn-ghost { @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-line bg-sheet px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-150 hover:border-muted active:translate-y-px; }
+  .link { @apply text-accent underline decoration-1 underline-offset-3 hover:decoration-2; }
+  .error { @apply rounded-[10px] border border-bad/40 bg-bad-bg px-4 py-3 font-medium text-bad; }
+  .marker { @apply box-decoration-clone rounded-[3px] bg-marker px-1.5 text-[#17202b]; }
+
+  .tbl { @apply w-full border-separate border-spacing-0 rounded-[10px] border border-line bg-sheet text-left text-sm tabular-nums max-md:block max-md:overflow-x-auto; }
+  .tbl th { @apply border-b border-line px-4 py-2.5 font-medium whitespace-nowrap text-muted; }
+  .tbl td { @apply border-b border-line px-4 py-3 align-middle; }
+  .tbl tr:last-child td { @apply border-b-0; }
+  .tbl .num { @apply text-right whitespace-nowrap; }
+  .tbl .font-mono { @apply text-[13px] whitespace-nowrap; }
+  .tbl .btn, .tbl .btn-ghost { @apply min-h-8 px-3 py-1; }
+  /* inside a card the table is already framed */
+  .card .tbl { @apply rounded-none border-0 bg-transparent; }
+  .card .tbl :is(th, td):first-child { @apply pl-0; }
+  .card .tbl :is(th, td):last-child { @apply pr-0; }
+
+  .nav-link { @apply border-b-3 border-transparent py-4 text-sm text-white/75 transition-colors duration-150 hover:text-white; }
+  .nav-link[aria-current] { @apply border-marker font-medium text-white; }
+
+  /* Contents nobody may read yet (sealed bids). */
+  .redacted { background: repeating-linear-gradient(-45deg, var(--line) 0 6px, transparent 6px 12px); @apply rounded-[3px] border border-line; }
+
   /* Status / outcome chips: chip + chip-<status or outcome>; unknown values (submitted, open, closed) stay grey. */
-  .chip { @apply inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300; }
-  .chip-auto_approved, .chip-auto_approve, .chip-approved, .chip-received, .chip-applied { @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200; }
-  .chip-held, .chip-hold, .chip-partially_received, .chip-pending { @apply bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200; }
-  .chip-blocked, .chip-block, .chip-rejected { @apply bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200; }
-  .chip-human_review { @apply bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200; }
+  .chip { @apply inline-block rounded-md bg-ground px-2 py-0.5 text-[13px] font-medium whitespace-nowrap text-ink; }
+  .chip::first-letter { text-transform: uppercase; }
+  .chip-auto_approved, .chip-auto_approve, .chip-approved, .chip-received, .chip-applied { @apply bg-good-bg text-good; }
+  .chip-held, .chip-hold, .chip-partially_received, .chip-pending, .chip-human_review { @apply bg-warn-bg text-warn; }
+  .chip-blocked, .chip-block, .chip-rejected { @apply bg-bad-bg text-bad; }
   /* Finding severity text */
-  .sev-critical { @apply text-red-700 dark:text-red-300; }
-  .sev-major { @apply text-amber-700 dark:text-amber-300; }
-  .sev-minor { @apply text-slate-500 dark:text-slate-400; }
-  .sev-review { @apply text-violet-700 dark:text-violet-300; }
+  .sev-critical { @apply text-bad; }
+  .sev-major, .sev-review { @apply text-warn; }
+  .sev-minor { @apply text-muted; }
 
   /* Finding marks (match review), highlighter style: light yellow = a finding, bright yellow + thin outline = the one under review.
      review-viewer.tsx sets data-mark / data-active. Dark text so XLSX cells stay readable in dark mode too. */
-  .nbadge { @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold text-white; }
-  .nbadge-critical { @apply bg-red-600; }
-  .nbadge-major { @apply bg-amber-500; }
-  .nbadge-minor { @apply bg-slate-500; }
-  .nbadge-review { @apply bg-violet-600; }
+  .nbadge { @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#8a5200] px-1 text-[11px] leading-none font-semibold text-white; }
+  .nbadge-critical { @apply bg-[#b3262e]; }
+  .nbadge-minor { @apply bg-[#55616f]; }
   [data-mark] { @apply cursor-pointer bg-yellow-100 text-zinc-900 transition-colors; }
   [data-mark][data-active] { @apply bg-yellow-300 outline-[1.5px] outline-yellow-500; }
 

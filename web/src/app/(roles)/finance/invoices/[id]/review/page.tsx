@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
-import { pkr } from '@/lib/money';
 import { getInvoice, getReviewDocs } from '@/lib/repo/invoice';
 import { getDocuments } from '@/lib/repo/fulfilment';
 import { bySeverity, cellHighlights, highlightsFor, summarySentence, toFinding } from '@/lib/review';
+import { Settlement } from '@/components/settlement';
 import { ReviewViewer } from '@/components/review/review-viewer';
 import { DcDocument, GrnDocument, PoDocument } from '@/components/docs';
 
@@ -32,19 +32,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     <main className="page max-w-7xl">
       <div>
         <Link href={`/finance/invoices/${id}`} className="link text-sm">Back to the invoice</Link>
-        <h1 className="h1">Match review: <span className="font-mono">{h.invoice_number ?? `#${h.invoice_id}`}</span></h1>
-        <p className="muted">{h.vendor_name} · PO <span className="font-mono">{h.po_number ?? '(none or unknown)'}</span> · status <span className={`chip chip-${h.status}`}>{h.status.replace('_', ' ')}</span> · {h.blob_uri && <a href={file} download className="link">Download original</a>}</p>
+        <h1 className="h1 mt-2">Match review: {h.invoice_number ?? `#${h.invoice_id}`}</h1>
+        <p className="mt-1 text-muted"><span className={`chip chip-${h.status} mr-2`}>{h.status.replace('_', ' ')}</span>{h.vendor_name}, PO {h.po_number ?? '(none or unknown)'}. {h.blob_uri && <a href={file} download className="link">Download original</a>}</p>
       </div>
 
-      {m && (
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="card"><p className="muted">Invoiced</p><p className="amt-billed text-xl font-semibold">{pkr(m.invoiced)}</p></div>
-          <div className="card"><p className="muted">Expected payable</p><p className="amt-payable text-xl font-semibold">{pkr(m.expected_payable)}</p></div>
-          <div className="card"><p className="muted">Overbilled</p><p className={`text-xl font-semibold ${m.overbilled > 0 ? 'amt-over' : 'amt-payable'}`}>{pkr(m.overbilled)}</p></div>
-          <div className="card"><p className="muted">Outcome</p><p className="text-xl font-semibold"><span className={`chip chip-${m.outcome} text-base`}>{m.outcome.replace('_', ' ')}</span></p></div>
-        </section>
-      )}
-      <p className="card text-base">{summarySentence(findings)}</p>
+      {m ? <Settlement m={m}><p className="max-w-[70ch] text-xl font-medium tracking-tight">{summarySentence(findings)}</p></Settlement>
+        : <p className="card">{summarySentence(findings)}</p>}
 
       <ReviewViewer fileUrl={h.source === 'pdf' && h.blob_uri ? file : null} findings={findings} cells={cells}
         highlights={docs.extracted ? highlightsFor(findings, docs.extracted) : []} lines={h.source === 'xlsx' ? docs.extracted?.lines ?? [] : null}
