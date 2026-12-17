@@ -10,7 +10,7 @@ Built as the final project for Cloud Computing at IBA Karachi, December 2026. Al
 
 **Full demo with sound** (3 min 50 s)
 
-<video src="https://github.com/user-attachments/assets/5cf39f51-a68b-4592-87b3-375ec59c4b3f" controls playsinline width="100%"></video>
+https://github.com/user-attachments/assets/5cf39f51-a68b-4592-87b3-375ec59c4b3f
 
 ## What it does
 
