@@ -3,8 +3,10 @@ node_modules/
 .env*.local
 scenarios/.venv/
 scenarios/out/
-ReconAI-main/
 .DS_Store
 drill-*.csv
 .superpowers/
 __pycache__/
+.pytest_cache/
+*.mp4
+!docs/demo.mp4
