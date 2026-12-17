@@ -6,6 +6,8 @@ Built as the final project for Cloud Computing at IBA Karachi, December 2026. Al
 
 > **Status:** finished. The Azure resources were deleted on 15 December 2026, so there is no live site. The docs describe the system as it ran.
 
+[![Preview: a buyer is refused early access to the bids, an overbilled invoice is caught, and a playbook closes public access](docs/demo-preview.gif)](docs/demo.mp4)
+
 **[Watch the demo](docs/demo.mp4)** (3 min 50 s)
 
 ## What it does
